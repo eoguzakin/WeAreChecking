@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 380">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1">
+    <stop stop-color="#16172b"/><stop offset=".33" stop-color="#773957"/><stop offset=".58" stop-color="#ff7455"/><stop offset=".73" stop-color="#ffc47c"/>
+  </linearGradient>
+  <radialGradient id="light">
+    <stop stop-color="#fff"/><stop offset=".1" stop-color="#fff8ce" stop-opacity=".8"/><stop offset="1" stop-color="#ffc298" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="glass">
+    <stop stop-color="#e77362"/><stop offset=".14" stop-color="#7b3853"/><stop offset=".45" stop-color="#252135"/><stop offset="1" stop-color="#111327"/>
+  </linearGradient>
+  <pattern id="windows" width="9" height="18" patternUnits="userSpaceOnUse">
+    <path d="M1 0v18" stroke="#160e25" stroke-width="2"/>
+    <path d="M3 6h5" stroke="#ffc28a" stroke-width="3"/>
+  </pattern>
+  <pattern id="crowd" width="26" height="9" patternUnits="userSpaceOnUse">
+    <path stroke="#a38890" d="M0 0h26m-20 5h2m10 1h6"/><path stroke="#ef7965" stroke-width="2" d="M0 3h3m9 3h4"/>
+  </pattern>
+  <g id="level">
+    <path d="M-54-24h108V0q-54 8-108 0Z" fill="url(#glass)"/>
+    <path d="M-54-18h108V0h-108z" fill="url(#windows)"/>
+    <path d="M-66-7Q0 0 66-7L56 0Q0 8-56 0Z" fill="#ff5547"/>
+    <path d="M-66-7Q0 0 66-7" stroke="#ffd9b3" stroke-width="2" fill="none"/>
+    <path d="M-58-12Q0-5 58-12" stroke="#e09686" fill="none"/>
+  </g>
+  <g id="stand">
+    <path d="M0 0v-43L42-26 84-43V0Z" fill="#151429"/>
+    <path d="M0-21h84V0H0Z" fill="url(#crowd)"/>
+    <path d="M0-29Q28-32 42-67Q56-33 84-29Z" fill="#e48474"/>
+    <path d="M0-29L42-67 24-29ZM42-67L84-29H62Z" fill="#69384e"/>
+    <path d="M0-29h84M42-67v-13" stroke="#ffdeae" stroke-width="2"/>
+  </g>
+  <g id="lamp">
+    <path d="M0 0v145" stroke="#171526" stroke-width="4"/>
+    <path d="M-18 2h36M-18-3h36" stroke="white" stroke-width="4" stroke-dasharray="5 1"/>
+    <ellipse rx="60" ry="43" fill="url(#light)"/>
+    <path d="M-90 0H90" stroke="#fffadb" opacity=".5"/>
+  </g>
+</defs>
+<path fill="url(#sky)" d="M0 0h960v380H0z"/>
+<g fill="#ff9282" opacity=".38">
+  <path d="M210 123l310-30 42 5 170-25-81 19ZM328 151l192-12 155-23-218 36ZM720 132l240-56v24ZM810 150l150-26v8Z"/>
+</g>
+<circle cx="485" cy="211" r="62" fill="#ffdb9c"/>
+<path d="M0 217l460-12-133 7 242 3-211 9 257 6H0" fill="#ff9467"/>
+<path d="M0 242l142-47 96 24 142-32 92 49 60-14 50 7 109-25 85 12 184-35v130H0" fill="#a3424f"/>
+<path d="M0 245l268-51 187 60 85-20 46 17 228-46 146 29v100H0" fill="#52283e"/>
+<g transform="translate(677 0)">
+  <path d="M-46 86H46L65 296H-65Z" fill="#211a2c"/>
+  <use xlink:href="#level" y="267"/><use xlink:href="#level" y="243"/>
+  <use xlink:href="#level" y="219"/><use xlink:href="#level" y="195"/>
+  <use xlink:href="#level" y="171"/><use xlink:href="#level" y="147"/>
+  <use xlink:href="#level" y="123"/><use xlink:href="#level" y="99"/>
+  <path d="M-83 71Q-56 68-46 44Q-25 66 0 36Q25 66 46 44Q56 68 83 71Q0 83-83 71" fill="#f09a85"/>
+  <path d="M-83 71L-46 44-56 72 0 36 56 72 46 44 83 71Q0 94-83 71" fill="#7b475d"/>
+  <path d="M-83 71Q0 82 83 71M-46 44V32M46 44V32M0 36V9" stroke="#ffdfaf" fill="none" stroke-width="2"/>
+  <path d="M0 10l32 4-6 10-26-4Z" fill="#ff384b"/>
+</g>
+<use xlink:href="#stand" x="730" y="274"/><use xlink:href="#stand" x="814" y="274"/><use xlink:href="#stand" x="898" y="274"/>
+<g transform="translate(294 273) scale(.61)">
+  <use xlink:href="#stand"/><use xlink:href="#stand" x="84"/><use xlink:href="#stand" x="168"/><use xlink:href="#stand" x="252"/><use xlink:href="#stand" x="336"/><use xlink:href="#stand" x="420"/>
+</g>
+<use xlink:href="#lamp" transform="translate(890 82) scale(1.4)"/><use xlink:href="#lamp" transform="translate(773 137)"/>
+<use xlink:href="#lamp" transform="translate(567 161) scale(.8)"/><use xlink:href="#lamp" transform="translate(397 201) scale(.52)"/>
+<path d="M0 260Q400 282 960 257V380H0" fill="#141424"/>
+<path d="M0 296Q362 281 960 264L960 274Z" fill="#955261"/>
+<g fill="none">
+  <path d="M900 270Q79 289 970 389" stroke="#512434" stroke-width="39"/>
+  <path d="M866 271Q105 291 968 383" stroke="#ff3e3e" stroke-width="11"/>
+  <path d="M850 271Q140 292 968 370" stroke="#ffc37e" stroke-width="4"/>
+  <path d="M843 271Q160 291 968 340" stroke="#ff5c3e" stroke-width="3"/>
+  <path d="M880 271Q-92 289 780 393" stroke="#ee293d" stroke-width="5"/>
+  <path d="M940 272Q-265 302 650 398" stroke="#a65772" stroke-width="8" stroke-dasharray="30 13"/>
+  <path d="M963 275Q370 296 968 306" stroke="#a78794" stroke-width="3"/>
+</g>
+</svg>

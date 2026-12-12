@@ -57,6 +57,8 @@ The model's paired MAE difference is +0.014 positions, with a descriptive event-
 
 ## Update a weekend
 
+[Open the race dashboard guide](docs/DASHBOARD.md) to import saved forecasts, compare cutoffs and build the private dashboard.
+
 After downloading history and running the demo:
 
 ```powershell

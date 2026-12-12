@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WeAreChecking · Race desk</title>
+<meta name="theme-color" content="#0b0d12">
+<link rel="stylesheet" href="desk.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="#next"><svg width="42" height="30" viewBox="0 0 42 30" aria-hidden="true"><path fill="#ff4945" d="M10 2h9L9 28H0zm12 0h9L21 28h-9zm12 0h8L32 28h-8z"/></svg>WeAreChecking</a>
+<nav aria-label="Main"><a href="#next" id="desk">Race desk</a><a href="#calendar" id="calendar">Calendar</a></nav>
+<button id="import"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 15v5h16v-5M12 15V3m-6 6 6-6 6 6"/></svg>Import<span> forecast</span></button>
+</div></header>
+<main class="wrap" id="app" tabindex="-1">Loading race desk…</main>
+<footer class="wrap">WeAreChecking · Experimental rankings under active development <a href="https://github.com/eoguzakin/WeAreChecking" rel="noreferrer">Project on GitHub</a></footer>
+<dialog id="modal" aria-labelledby="title">
+<form method="dialog"><button aria-label="Close" class="close">×</button></form>
+<h2 id="title">Import forecasts</h2>
+<p>Choose one or more <strong>forecast.json</strong> files saved by the weekend model. Each must match a circuit and race start on this calendar.</p>
+<p>Imports stay in this browser. Only open files you trust. For checksum verification and updates across devices, use the <a href="https://github.com/eoguzakin/WeAreChecking/blob/main/docs/DASHBOARD.md">exporter</a>.</p>
+<label class="primary">Choose files<input type="file" id="picker" multiple accept=".json,application/json"></label>
+<p role="alert" id="feedback"></p>
+</dialog>
+</body></html>
