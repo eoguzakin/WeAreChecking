@@ -13,6 +13,10 @@
 - Versioned CLI/JSON/CSV/HTML output and regression tests.
 - Repository documentation, reproducible dependencies and CI configuration.
 
+## Current planning cycle
+
+See the [race-winner development notes](RACE_WINNER_DEVELOPMENT.md) for the next build: source inventory, clean-stint pace, forecast cutoffs and evaluation. Start with the Bahrain replay and keep sparse data where it is available.
+
 ## Next — improve the information boundary
 
 - Verified, session-specific entry lists with actual publication/observation timestamps.
