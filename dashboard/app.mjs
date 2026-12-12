@@ -1,4 +1,4 @@
-import {project, merge, stages, start, label, changes, nextRace} from './model.mjs'
+import {project, merge, stages, start, label, evaluation, nextRace} from './model.mjs'
 
 const $ = id => document.getElementById(id)
 const app = $('app')
@@ -18,7 +18,7 @@ const weekend = r => {
   return (a.split(' ')[1] === b.split(' ')[1] ? a.split(' ')[0] : a)+'–'+b+' '+year(r)
 }
 const key = 'wearechecking.imports.v1'
-let calendar, bundled, saved, race, records, index, baseline, session, utc = false
+let outcomes, calendar, bundled, saved, race, records, index, baseline, session, utc = false
 let warning = ''
 const eligible = r => stages(saved,r,Date.now())
 const next = () => nextRace(calendar,Date.now())
@@ -29,8 +29,20 @@ function card(r) {
     <div class="line">${flag(r)}<small>R${pad(r.round)} · ${year(r)}</small></div>
     <strong>${r.name} GP</strong>
     <span>${day(start(r),r.zone)} · ${r.city}</span>
-    ${n ? `<b>${n} saved · Reconstructed</b>` : ''}
+    ${n ? `<b>${n} saved · ${r.sessions.Sprint?"Sprint":"Standard"}</b>` : ''}
   </a>`
+}
+function archiveView() {
+  const races = calendar.races.filter(r=>year(r)==='2026')
+  const count = races.filter(r=>eligible(r).length).length
+  const total = races.reduce((sum,r)=>sum+eligible(r).length,0)
+  return `<section class="archiveIntro">
+    <div class="eyebrow">Season archive</div><h1>2026 replays</h1>
+    <strong>${count} of ${races.length} Grands Prix · ${total} saved forecasts</strong>
+    <p>Reconstructed after the season. Compare the predicted order with the official finish at each cutoff. Sprint weekends include an extra update after the sprint.</p>
+    <a href="https://www.formula1.com/en/results/2026/races">Official 2026 results</a>
+  </section><div class="grid season">${races.map(card).join('')}</div>
+    <h2>Earlier replays</h2><div class="grid">${calendar.races.filter(r=>year(r)==='2024').map(card).join('')}</div>`
 }
 function calendarView() {
   const seasons = [...new Set(calendar.races.map(year))].sort().reverse()
@@ -39,7 +51,7 @@ function calendarView() {
 }
 function hero() {
   const t = start(race)
-  const status = race === next() ? 'Next race' : t > Date.now() ? 'Upcoming' : 'Archive'
+  const status = race === next() ? 'Next race' : t > Date.now() ? 'Upcoming' : year(race)+' replay'
   return `<section class="hero ${race.country === 'BH' ? 'sakhir' : ''}">
     <div class="eyebrow">${status} <span>/</span> Round ${pad(race.round)} ${race.sessions.Sprint ? '<em>Sprint</em>' : ''}</div>
     <h1>${flag(race)}${race.name} Grand Prix</h1>
@@ -65,7 +77,8 @@ function empty() {
     <path stroke="#ff524b" d="M1 19L20 7l9 2 13-7"/></svg>
     <h3>Forecast not generated</h3>
     <p>No eligible forecast for the ${year(race)} ${race.name} GP. Import a saved run to see rankings and practice pace.</p>
-    ${archive ? `<a class="primary" href="#${id(archive)}">View Bahrain 2024 replay</a>` : '<button data-import>Import forecast</button>'}
+    <a class="primary" href="#replays">Browse 2026 replays</a>
+    ${archive ? `<a class="older" href="#${id(archive)}">Bahrain 2024 replay</a>` : ''}
     </div></section>`
 }
 function options(selected, end) {
@@ -73,23 +86,41 @@ function options(selected, end) {
     `<option value="${i}" ${i===selected?'selected':''}>${label(f)} · ${stamp(f.cutoff)}${records.filter(s=>s.cutoff===f.cutoff).length>1?' · #'+(i+1):''}</option>`).join('')
 }
 function rankings(f) {
-  const rows = changes(f,records[baseline])
-  const mover = rows.reduce((a,r) => r.delta > (a?.delta ?? 0) ? r : a,null)
+  const result = outcomes[race.sessions.Race]
+  const {rows,mae,count,winner} = evaluation(f,records[baseline],result?.rows)
+  const missing = f.completed.filter(c=>c.startsWith('FP') && !f.pace[c])
+  const gaps = [
+    missing.length ? 'No matched stint in '+missing.join(', ')+'.' : '',
+    f.qualified && f.qualified < f.ranking.length ?
+      'Qualifying positions available for '+f.qualified+' of '+f.ranking.length+' drivers. The others retain earlier evidence.' : ''
+  ].filter(Boolean).join(' ')
   return `<section class="panel ranks">
     <div class="line"><h2>Race forecast</h2><span class="tag">Reconstructed</span></div>
-    <p>Experimental rankings from a reconstructed roster. No win probabilities or verified starting grid.</p>
+    <p>Historical replay using a retrospective qualifying roster. These rankings were not issued at the time. No win probabilities or verified grid.</p>
     <div class="selectors">
       <label>Saved cutoff<select id="stage">${options(index,records.length)}</select></label>
       <label>Compare with<select id="baseline" ${index ? '' : 'disabled'}>${options(baseline,index)||'<option>No earlier snapshot</option>'}</select></label>
     </div>
-    <div class="stats"><div><small>Ranked first</small><strong>${safe(rows[0].driver)}</strong></div>
-      <div><small>Biggest gain</small><strong>${mover ? safe(mover.driver)+' <span class="up">+'+mover.delta+'</span>' : '—'}</strong></div>
-      <div><small>Drivers</small><strong>${rows.length}</strong></div></div>
-    <table><thead><tr><th>Rank</th><th>Driver</th><th>Prior</th><th>Change</th></tr></thead><tbody>
-    ${rows.map(r => `<tr><td>${pad(r.pos)}</td><td><strong>${safe(r.driver)}</strong> <span class="team">${safe(r.team)}</span></td>
-      <td>${r.old ?? '—'}</td><td class="${r.delta>0?'up':r.delta<0?'down':''}">${r.delta===null?'—':r.delta>0?'+'+r.delta:r.delta}</td></tr>`).join('')}
+    ${gaps ? '<p class="coverage">'+safe(gaps)+'</p>':''}
+    <div class="stats">
+      <div><small>Predicted P1</small><strong>${safe(rows[0].driver)}</strong></div>
+      <div><small>Actual P1</small><strong>${safe(winner ?? '—')}</strong></div>
+      <div><small>Mean error</small><strong>${mae===null?'—':mae.toFixed(2)}</strong></div>
+    </div>
+    ${result ? `<div class="line meta"><span>Absolute error in places · ${count} ranked matches</span>
+      <a href="https://www.formula1.com${race.resultPath}" rel="noreferrer">Official result</a></div>` :
+      '<p>Official result unavailable.</p>'}
+    <table class="comparison"><thead><tr><th>Driver</th><th>Predicted</th><th>Actual</th><th>Missed</th><th>Move</th></tr></thead><tbody>
+    ${rows.map(r => {
+      const a = r.actual
+      const finish = a ? [a.finish,a.status].filter(Boolean).join(' ') : 'No match'
+      return `<tr><td><strong>${safe(r.driver)}</strong><span class="team">${safe(r.team)}</span></td>
+        <td>${r.pos ?? '—'}</td><td>${safe(finish)}</td><td class="${r.missed===0?'up':''}">${r.missed ?? '—'}</td>
+        <td class="${r.delta>0?'up':r.delta<0?'down':''}">${r.delta===null?'—':r.delta>0?'+'+r.delta:r.delta}</td></tr>`
+    }).join('')}
     </tbody></table>
-    <p>Positive change means places gained. A dash indicates no matching earlier rank.</p>
+    <p>Missed is the distance between prediction and official finish. Move shows places gained (+) or lost (−) since the comparison cutoff.</p>
+    <p>Only matched numeric finishes count toward mean error. DNF means retired, DNS did not start, NC unclassified and DSQ disqualified. A dash means no comparison.</p>
   </section>`
 }
 function pace(f) {
@@ -111,12 +142,12 @@ function forecast() {
   return `${rankings(f)}<aside><section id="pace" class="panel">${pace(f)}</section>
     <section class="panel"><h2>Source details</h2><p>History ${f.used.length?' + '+f.used.join(', '):'only'} · OpenF1 and Jolpica</p>
     <p>Source observed ${safe(f.observed)}<br>Saved ${safe(f.created)}<br>Snapshot ${safe(f.snapshot)}</p>
-    <p>Replays use later records. Availability at the original cutoff is unverified. ${id(race)==='2024-bahrain'?'The Bahrain replay roster was reconstructed from later qualifying results.':''}</p></section>
+    <p>Replays use later records. Availability at the original cutoff is unverified. ${id(race)==='2024-bahrain'?'The Bahrain replay roster was reconstructed from later qualifying results.':'OpenF1 qualifying participants are matched to Jolpica identities. Missing practice matches receive no pace weight.'}</p></section>
     <section id="schedule" class="panel">${schedule()}</section></aside>`
 }
 function desk() {
   const upcoming = calendar.races.filter(r=>start(r)>Date.now() && r!==race).sort((a,b)=>start(a)-start(b)).slice(0,4)
-  return `<div class="line controls"><div>${next() && next()!==race ? '<a href="#next">Next race</a>' : 'Race overview'}</div>
+  return `<div class="line controls"><div>${year(race)==='2026' ? '<a href="#replays">2026 replays</a>' : next() && next()!==race ? '<a href="#next">Next race</a>' : 'Race overview'}</div>
     <select aria-label="Choose race" id="choose">${calendar.races.map(r=>`<option value="${id(r)}" ${r===race?'selected':''}>${year(r)} · ${r.name} GP</option>`).join('')}</select></div>
     ${hero()}
     <div id="detail" class="detail">${records.length ? forecast() : empty()+'<section class="panel" id="schedule">'+schedule()+'</section>'}</div>
@@ -131,13 +162,15 @@ function pick(i) {
 function render() {
   const route = location.hash.slice(1)
   const isCalendar = route==='calendar'
+  const isArchive = route==='replays'
   race = calendar.races.find(r=>id(r)===route) || next()
-  $('desk').classList.toggle('active',!isCalendar)
+  $('desk').classList.toggle('active',!isCalendar && !isArchive)
+  $('replays').classList.toggle('active',isArchive)
   $('calendar').classList.toggle('active',isCalendar)
   records = race ? eligible(race) : []
   pick(records.length-1)
   app.innerHTML = (warning ? '<p role="alert">'+safe(warning)+'</p>' : '')+
-    (isCalendar ? calendarView() : race ? desk() : '<h1>No upcoming race on file</h1>'+calendarView())
+    (isArchive ? archiveView() : isCalendar ? calendarView() : race ? desk() : '<h1>No upcoming race on file</h1>'+calendarView())
   window.scrollTo(0,0)
 }
 app.onchange = e => {
@@ -168,6 +201,7 @@ async function init() {
   if (!res.ok) throw new Error('Missing desk.json')
   const data = await res.json()
   calendar = data.calendar
+  outcomes = data.official ?? {}
   saved = bundled = data.saved
   try {
     const imports = JSON.parse(localStorage.getItem(key)||'[]')

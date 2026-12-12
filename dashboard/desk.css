@@ -133,3 +133,36 @@ input{position:absolute;inset:0;opacity:0;cursor:pointer}
   .grid{grid-template-columns:1fr}
   .facts span{font-size:.85rem}
 }
+
+.archiveIntro{padding:1.5rem 0 2rem}
+.archiveIntro p{max-width:680px}
+.archiveIntro a,.older{color:#d1d7e5;text-decoration:underline;text-underline-offset:4px}
+.older{display:block;margin-top:.75rem}
+.season .racecard{border-top:3px solid #414856}
+.season .racecard:hover{border-color:var(--red)}
+.ranks .stats{background:#0f1219;padding:1rem .5rem;border-radius:10px;margin:1rem 0}
+.ranks .meta{margin:1rem 0}
+.ranks .meta span{font-size:.875rem}
+.ranks .coverage{font-size:.9rem;color:#ffcf92;margin:.8rem 0}
+.ranks .comparison :is(th,td){text-align:right}
+.ranks .comparison :is(th,td):first-child{text-align:left}
+.comparison td:nth-child(2){color:#ff9086;font-weight:bold}
+.comparison td:nth-child(3){background:#ffffff05;font-weight:bold}
+.comparison .team{display:block;margin:.1rem 0 0}
+.comparison tbody tr:hover{background:#ffffff06}
+.hero:not(.sakhir){background:linear-gradient(95deg,#161a22 20%,#161a22e8 49%,transparent),repeating-linear-gradient(120deg,#bb3637 0 24px,#181a26 25px 60px,#2b1e34 61px 105px)}
+@media(max-width:1050px){.bar{gap:1.3rem}nav{gap:1.3rem}.ranks .stats{gap:.4rem}}
+@media(max-width:900px){.detail:has(.ranks){grid-template-columns:1fr}#import span{display:none}}
+@media(max-width:790px){.bar{gap:.5rem}nav{justify-content:space-between;gap:.35rem}.ranks .stats small{letter-spacing:0}}
+@media(max-width:500px){
+  .ranks .comparison th{font-size:.81rem}
+  .comparison td,.comparison th{padding:.65rem .13rem}
+  .comparison{table-layout:fixed}
+  .comparison th:first-child{width:23%}
+  .comparison th:nth-child(2){width:22%}
+  .comparison th:nth-child(3){width:20%}
+  .comparison th:nth-child(4){width:19%}
+  .comparison .team{font-size:.8rem}
+  .hero:not(.sakhir){background:linear-gradient(95deg,#161a22 25%,#161a22c9),repeating-linear-gradient(120deg,#bb3637 0 24px,#181a26 25px 60px,#2b1e34 61px 105px)}
+}
+@media(max-width:380px){.ranks{padding:.75rem}.comparison .team{display:none}.ranks .comparison th{font-size:.75rem}}

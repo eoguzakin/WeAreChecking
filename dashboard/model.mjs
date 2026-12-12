@@ -60,6 +60,7 @@ export function project(doc, calendar) {
       pits:rows.every(([,p]) => p.pit_feed_available === true)}
   }
   return {time, cutoff, created:stamp(doc.created_at), observed:stamp(doc.source_observed_at),
+    qualified:positive(doc.qualifying_count) ? doc.qualifying_count : null,
     mode:doc.mode, snapshot:string(doc.snapshot_id), used:f.observations_used, completed, ranking, pace}
 }
 
@@ -87,4 +88,22 @@ export function label(f) {
   if (f.completed.includes('SQ')) return 'After sprint qualifying'
   if (f.completed.includes('FP3')) return 'After practice'
   return f.completed.length ? 'After '+f.completed.at(-1) : 'Before practice'
+}
+
+// Attach the fixed official result only after selecting a forecast. No row-order matching.
+export function evaluation(f, baseline, official = []) {
+  const results = new Map(official.map(r => [r.id,r]))
+  check(results.size === official.length, 'Duplicate official driver')
+  const rows = changes(f,baseline).map(r => {
+    const actual = results.get(r.id)
+    results.delete(r.id)
+    const missed = positive(actual?.finish) ? Math.abs(r.pos-actual.finish) : null
+    return {...r, actual, missed}
+  })
+  for (const actual of results.values()) {
+    rows.push({id:actual.id, driver:actual.driver, team:actual.team, pos:null, delta:null, actual, missed:null})
+  }
+  const scored = rows.filter(r=>r.missed !== null)
+  const mae = scored.length ? scored.reduce((sum,r)=>sum+r.missed,0)/scored.length : null
+  return {rows,mae,count:scored.length,winner:official.find(r=>r.finish===1)?.driver}
 }

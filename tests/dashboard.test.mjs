@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {changes, label, merge, nextRace, project, stages, start} from '../dashboard/model.mjs'
+import {evaluation, changes, label, merge, nextRace, project, stages, start} from '../dashboard/model.mjs'
 
 const calendar = JSON.parse(readFileSync(new URL('../dashboard/calendar.json',import.meta.url)))
 const [opening,second] = calendar.races
@@ -18,7 +18,7 @@ function fixture() {
     }]}
 }
 test('calendar advances at lights out and excludes testing and the archive',()=>{
-  assert.equal(calendar.races.length,25)
+  assert.equal(calendar.races.length,48)
   assert.equal(nextRace(calendar,now),opening)
   assert.equal(nextRace(calendar,start(opening)),second)
   assert.equal(nextRace(calendar,Infinity),undefined)
@@ -66,4 +66,29 @@ test('rejects unknown races, late cutoffs, future evidence and duplicate identit
   const doc=fixture()
   doc.forecasts[1].ranking[1].driver_id='a'
   assert.throws(()=>project(doc,calendar))
+})
+
+test('the held 2026 calendar includes Sepang and excludes cancelled races',()=>{
+  const events = calendar.races.filter(r=>r.sessions.Race.startsWith('2026'))
+  assert.deepEqual(events.map(r=>r.round), Array.from({length:23},(_,i)=>i+1))
+  assert.equal(events.filter(r=>r.sessions.Sprint).length,6)
+  assert.equal(events[15].circuit,'sepang')
+  assert.ok(events.every(r=>!['bahrain','jeddah'].includes(r.circuit)))
+})
+test('fixed results match by permanent ID, with unmatched and unranked drivers retained',()=>{
+  const f = project(fixture(),calendar)
+  const official = [{id:'c',driver:'C',finish:1},{id:'b',driver:'B',finish:null,status:'DNS'},
+    {id:'a',driver:'A',finish:3,status:'DNF'}]
+  const stats = evaluation(f,null,official)
+  assert.equal(stats.winner,'C')
+  assert.equal(stats.count,1)
+  assert.equal(stats.mae,2)
+  assert.deepEqual(stats.rows.map(r=>[r.id,r.pos,r.missed]),[['a',1,2],['b',2,null],['c',null,null]])
+  const later = {ranking:[{id:'b',pos:1},{id:'a',pos:2}]}
+  const updated = evaluation(later,f,official)
+  assert.equal(updated.mae,1)
+  assert.equal(updated.rows[1].actual.finish,3)
+  assert.equal(updated.rows[0].actual.status,'DNS')
+  assert.equal(evaluation(f,null,[official[0]]).mae,null)
+  assert.throws(()=>evaluation(f,null,[official[0],official[0]]))
 })

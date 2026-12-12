@@ -35,3 +35,26 @@ No unattended job fetches revisions, runs Python, or publishes forecasts. That w
 The shared importer accepts schema 1 reconstructed reports with exactly one Grand Prix target (`R`). Circuit and UTC start must match. The latest eligible pre-race cutoff appears first on opening a race. Same-cutoff revisions are ordered by creation time. Change is earlier rank minus selected rank by permanent driver ID. Missing comparisons remain blank dashes.
 
 Practice opens on the session with the most matched drivers. Gaps compare clean median seconds within one session, compound and tyre-age window, with starts within 15 minutes. Missing drivers receive no imputed pace. Fuel, traffic and run plans remain uncontrolled. See [race-winner development](RACE_WINNER_DEVELOPMENT.md) for limitations and [the data contract](DATA_CONTRACT.md) for source handling.
+
+## Rebuild the 2026 archive with official comparisons
+
+The [official calendar](https://www.formula1.com/en/racing/2026) and [race results](https://www.formula1.com/en/results/2026/races) list 23 Grands Prix. The April Sakhir and Jeddah events and testing are excluded. The October Bahrain Grand Prix took place at Sepang in Malaysia.
+
+Use the installed project environment at the repository root. Start with the complete 2022–2025 Jolpica history, a 2024 Bahrain snapshot including the race classification and the three Bahrain reports above. Use the history folder name printed by the history command.
+
+```sh
+python -m scripts.collect_2026
+python -m scripts.replay_2026 data/history/<history-folder>
+python -m scripts.official_results
+python -m scripts.project_results
+node scripts/export_dashboard.mjs reports/weekends dist reports/official.json
+node scripts/verify_replays.mjs dist/desk.json
+```
+
+The collector uses the project's throttled public client. Keep its checked responses under `data/replay-2026` and Formula 1 pages under `data/official` private. Rerunning reuses these records. A checksum mismatch stops processing. For a partial backfill, append e.g. `--round 2 9` to the replay command. Unchanged inputs and outputs reuse the saved report. A new source revision should use a separate archive directory or checkout. The final audit expects exactly this release's 78 snapshots, so use a dedicated reports folder without additional runs.
+
+The same weekend engine receives only earlier race history and non-race session tables. The 22-person retrospective roster comes from OpenF1 qualifying participants, linked by number and abbreviation to Jolpica qualifying IDs. For drivers without a position, only an unambiguous season identity is accepted and no qualifying score is added. The snapshot records source observation times, checksums and conservative session end bounds. Inputs can contain later corrections. No manual penalties or official grid are assumed.
+
+Standard weekends use cutoffs 30 minutes before FP1, 30 minutes before qualifying and one hour before the race. Sprint weekends add a cutoff 30 minutes before sprint qualifying, so the update before GP qualifying includes completed sprint evidence. The 17 standard and six sprint weekends produce 75 historical rankings. Practice evidence is absent for Australia FP1, China FP1, Azerbaijan FP3 and Las Vegas FP1 because the unchanged model found no comparable cohort. China's first practice update therefore retains historical form. Australia and Madrid have 19 and 20 qualifying positions respectively.
+
+The optional third exporter argument supplies evaluation data independently of forecast generation. Formula 1's result table supplies the finish or status. Match each official driver to the event's Jolpica identity by unique code and surname, accounting for accents and name order. The dashboard then joins the fixed result by permanent ID at every cutoff. Only matched, officially numbered positions enter mean absolute error. A classified retirement retains its position and DNF. DNS, DSQ and unclassified rows have no assigned place. Unmatched entrants stay visible. The dashboard links to every official classification, including [Bahrain 2024](https://www.formula1.com/en/results/2024/races/1229/bahrain/race-result).
