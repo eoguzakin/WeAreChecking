@@ -13,6 +13,7 @@ from .contracts import DataContractError, require_columns, utc_timestamp
 from .events import active_events, apply_events, validate_entries
 from .modeling import form_features, ranked
 from .paths import prepare_dirs
+from .pace import practice_pace
 
 
 def load_entry_file(file, cutoff):
@@ -26,7 +27,7 @@ def load_entry_file(file, cutoff):
     return validate_entries(pd.DataFrame(document["entries"])), document
 
 
-def _observation(snapshot, code, entries, excluded_ids):
+def _observation(snapshot, code, entries, excluded_ids, practice_details):
     participants = snapshot.table(code, "participants")
     require_columns(participants, ["DriverNumber", "Abbreviation"], "Session participants")
     # A reused car number must not transfer the old driver's observed pace.
@@ -47,13 +48,28 @@ def _observation(snapshot, code, entries, excluded_ids):
         return dict(zip(matched.driver_id, score))
     laps = snapshot.table(code, "laps").copy()
     require_columns(laps, ["DriverNumber", "LapTime"], f"{code} laps")
+    if code.startswith("FP"):
+        def optional_table(name):
+            key = f"{code}/{name}.parquet"
+            return snapshot.table(code, name) if key in snapshot.manifest.get("files", {}) else None
+
+        identifiers = dict(zip(identity.DriverNumber, identity.driver_id))
+        laps = laps.loc[laps.DriverNumber.isin(identifiers)]
+        details = practice_pace(laps, optional_table("stints"),
+                                optional_table("pit"), optional_table("race_control"))
+        if not details:
+            return {}
+        practice_details[code] = {identifiers[number]: pace for number, pace in details.items()}
+        pace = pd.Series({number: stats["seconds_per_lap"] for number, stats in details.items()})
+        score = (pace.rank(method="average") - 1) / (len(pace) - 1)
+        return {identifiers[number]: float(rank) for number, rank in score.items()}
     laps["seconds"] = pd.to_timedelta(laps.LapTime).dt.total_seconds()
     keep = laps.seconds.gt(0) & np.isfinite(laps.seconds)
     if "is_pit_out_lap" in laps:
         keep &= ~laps.is_pit_out_lap.fillna(False).astype(bool)
     pace = (laps.loc[keep].sort_values("seconds").groupby("DriverNumber").head(3)
             .groupby("DriverNumber").seconds.median().sort_values())
-    # This is an observed timing proxy, not an official SQ/FP classification.
+    # This is an observed timing proxy when no classification is available.
     score = (pace.rank(method="average") - 1) / max(len(pace) - 1, 1)
     return {row.driver_id: float(score[row.driver_number])
             for row in identity.itertuples() if row.driver_number in score.index}
@@ -78,11 +94,11 @@ def forecast_weekend(snapshot, history, entries, circuit_id, cutoff, events=None
         base = 0.5 * form.driver_form + 0.3 * form.team_form + 0.2 * form.driver_circuit_form
         total, denominator = base.copy(), pd.Series(1.0, index=form.index)
         used = []
+        practice_details = {}
         eligible = active_events(events, cutoff, session.start_utc)
         for code in completed:
             disqualified = {e["driver_id"] for e in eligible
                             if e["kind"] == "disqualification" and e.get("session") == code}
-            observation = _observation(snapshot, code, roster, disqualified)
             target = session.session_code
             if code.startswith("FP"):
                 weight = 0.8 / max(sum(c.startswith("FP") for c in completed), 1)
@@ -94,6 +110,7 @@ def forecast_weekend(snapshot, history, entries, circuit_id, cutoff, events=None
                 weight = 0.8
             else:
                 continue
+            observation = _observation(snapshot, code, roster, disqualified, practice_details)
             observed = form.driver_id.map(observation)
             mask = observed.notna()
             if mask.any():
@@ -104,7 +121,8 @@ def forecast_weekend(snapshot, history, entries, circuit_id, cutoff, events=None
             form[["driver_id", "driver", "team", "history_races"]], on="driver_id", validate="one_to_one")
         output.append({
             "session": session.session_code, "start_utc": utc_timestamp(session.start_utc).isoformat(),
-            "method": "experimental_history_and_session_blend_v1",
+            "method": "experimental_history_and_session_blend_v2",
+            "practice_pace": practice_details,
             "observations_used": used, "applied_event_ids": applied, "notes": notes,
             "ranking": prediction.to_dict(orient="records"),
         })
@@ -116,7 +134,8 @@ def forecast_weekend(snapshot, history, entries, circuit_id, cutoff, events=None
         "circuit_id": circuit_id, "completed_sessions": completed, "forecasts": output,
         "limitations": [
             "Fixed heuristic weights; these all-session rankings have not been backtested.",
-            "FP target is fastest-lap ordering; run plans and fuel loads are unknown.",
+            "Practice evidence compares median laps in matched stints; fuel, traffic and run plans are not adjusted.",
+            "Pit and flag filtering depends on source coverage; unmatched drivers receive no practice evidence.",
             "SQ observations use a fastest-lap proxy when official classification is unavailable.",
             "Only completed sessions are used; no in-session prediction updates.",
             "Weather is downloaded for exploration but not modeled; no forecast weather feed.",
@@ -141,11 +160,24 @@ def save_weekend(report, root=None):
     sections = []
     for forecast in report["forecasts"]:
         frame = pd.DataFrame(forecast["ranking"])
+        details = []
+        driver_names = frame.set_index("driver_id").driver
+        for code, observations in forecast.get("practice_pace", {}).items():
+            pace = pd.DataFrame.from_dict(observations, orient="index")
+            pace.insert(0, "Driver", driver_names.reindex(pace.index))
+            pace = pace[["Driver", "seconds_per_lap", "compound", "first_tyre_lap", "last_tyre_lap", "lap_count"]]
+            pace["seconds_per_lap"] = pace.seconds_per_lap.round(3)
+            details.append(f'<details><summary>{escape(code)}: comparable practice pace</summary>'
+                           + pace.rename(columns={"seconds_per_lap": "Seconds per lap", "compound": "Compound",
+                                                  "first_tyre_lap": "First tyre lap", "last_tyre_lap": "Last tyre lap",
+                                                  "lap_count": "Laps"}).to_html(index=False, escape=True, border=0)
+                           + "</details>")
         sections.append(f'<section><h2>{escape(labels[forecast["session"]])}</h2>'
                         f'<p>Evidence: {escape(", ".join(forecast["observations_used"]) or "historical form only")}</p>'
                         + frame[["predicted_position", "driver", "team", "history_races"]]
                         .rename(columns={"predicted_position": "Position", "driver": "Driver", "team": "Team",
-                                         "history_races": "Prior race entries"}).to_html(index=False, escape=True, border=0) + "</section>")
+                                         "history_races": "Prior race entries"}).to_html(index=False, escape=True, border=0)
+                        + "".join(details) + "</section>")
     html = """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>WeAreChecking | Weekend forecast</title>

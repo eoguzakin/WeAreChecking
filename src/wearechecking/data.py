@@ -8,6 +8,7 @@ import uuid
 
 import fastf1
 import pandas as pd
+import requests
 
 from .contracts import DataContractError, require_columns
 from .paths import prepare_dirs
@@ -178,6 +179,21 @@ def fetch_weekend(year=2024, round_number=1, sessions=None, root=None):
                     raise DataContractError(f"{name}: unexpected API response.")
                 save_raw(f"{code}/raw/{name}.json", payload, url)
                 tables[name] = payload
+            # Extra practice coverage is optional: keep the core snapshot if
+            # an ancillary endpoint is unavailable.
+            ancillary = {}
+            if code.startswith("FP"):
+                for name in ("pit", "race_control"):
+                    try:
+                        payload, url = client.get(f"https://api.openf1.org/v1/{name}",
+                                                  {"session_key": session["session_key"]})
+                    except requests.RequestException:
+                        ancillary[name] = False
+                        continue
+                    ancillary[name] = isinstance(payload, list)
+                    if ancillary[name]:
+                        save_raw(f"{code}/raw/{name}.json", payload, url)
+                        save_table(f"{code}/{name}.parquet", pd.DataFrame(payload))
             laps = normalize_laps(tables["laps"])
             participants = normalize_drivers(tables["drivers"])
             results = participants
@@ -206,6 +222,7 @@ def fetch_weekend(year=2024, round_number=1, sessions=None, root=None):
                 "observed_at": datetime.now(timezone.utc).isoformat(),
                 "weather_available": bool(tables["weather"]),
                 "stints_available": bool(tables["stints"]),
+                "practice_auxiliary_available": ancillary,
                 "driver_count": int(results.DriverNumber.nunique()),
                 "classification_available": code in ("Q", "R", "S"),
             }

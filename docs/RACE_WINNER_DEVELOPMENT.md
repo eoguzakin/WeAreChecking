@@ -1,12 +1,12 @@
 # Next development cycle: race-winner forecasting
 
-**Status:** Planned. This cycle defines collection, feature engineering and evaluation goals. No new historical backfill or model change is implied.
+**Status:** The clean-stint median baseline is implemented in the weekend forecast. The grid backfill, model adjustments and held-out comparison are still planned.
 
 ## Goal
 
 Estimate each entrant's probability of winning the Grand Prix before the race. Save an explicitly timestamped forecast before practice, one after the last practice before GP qualifying, and one after the official starting grid is available and before the race starts. Follow the actual order of sessions on sprint weekends; include sprint evidence only after that session ends. The prediction target is P1 in the official race classification, with the classification version recorded separately from all inputs.
 
-The v0.1 weekend engine already reads OpenF1 laps and stints, but practice pace uses the median of each driver's three fastest eligible practice laps. That mainly describes short-run speed. The separate 2025 race-ranking benchmark did not beat qualifying order on position MAE (3.338 vs. 3.324); it was not a test of calibrated win probabilities or of the value of practice updates. See the [data contract](DATA_CONTRACT.md) and [model card](MODEL_CARD.md).
+The weekend engine reads OpenF1 laps and stints. It now replaces the fastest-three practice proxy with a clean-stint median, with disclosures for optional pit and flag coverage. The separate 2025 race-ranking benchmark did not beat qualifying order on position MAE (3.338 vs. 3.324); it was not a test of calibrated win probabilities or of the value of practice updates. See the [data contract](DATA_CONTRACT.md) and [model card](MODEL_CARD.md).
 
 ## Collection policy: keep broad coverage
 
@@ -34,7 +34,7 @@ Use sparse fields wherever they were known at the cutoff and can be evaluated. M
 
 ## Work order and exit checks
 
-1. **Start here:** replay Bahrain 2024 at the three cutoffs. Add versioned roster/grid documents and a clean-stint feature table with one row per driver/run, reason-coded exclusions, and timestamps. If the historical pre-practice roster can only be reconstructed, label it as such. Also verify the pipeline on a sprint weekend and cases with a penalty, pit-lane start or late swap.
+1. **Start here:** replay Bahrain 2024 at the three cutoffs. Add versioned roster/grid documents and extend the current forecast pace evidence to a clean-stint feature table with one row per driver/run, reason-coded exclusions, and timestamps. If the historical pre-practice roster can only be reconstructed, label it as such. Also verify the pipeline on a sprint weekend and cases with a penalty, pit-lane start or late swap.
 2. Backfill grid and stint data across eligible seasons while retaining any other permitted fields already available. Join reliability and dated car/power-unit changes; add archived weather, layout and strategy features. Keep an era- and stage-level coverage report. Treat cross-era transfer as a test, not an assumption.
 3. Fit stage-specific win probabilities that sum to one per race; use historical/teammate form to handle sparse data and model retirement risk separately as a candidate. Compare against same-cutoff baselines: rolling driver/team form before practice, a simple practice-update model afterward, and a grid-based probability baseline once the grid is published. Add inputs by group and report the change in score on the same sample.
 4. Hold out future races or seasons chronologically; never split entrants from the same race across train/test. The inspected 2025 benchmark is not an untouched holdout. Judge by winner log loss and Brier score first, then calibration and top-pick accuracy. Report uncertainty at the race level, alongside wet/sprint and regulation-era results where sample sizes allow. Save forecast snapshots, source manifests, backtest results and a decision note. No source or feature is dropped for sparsity alone; only claim predictive benefit where the comparison supports it.

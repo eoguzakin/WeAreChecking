@@ -7,7 +7,7 @@ Status: first draft, under active development.
 | Source | Current use | Boundary |
 | --- | --- | --- |
 | FastF1 calendar | Scheduled sessions and event format | Calendar access only; no F1TV timing download |
-| OpenF1 | Session participants, laps, weather, stints | Historical public data; missing observations remain missing |
+| OpenF1 | Session participants, laps, weather, stints, optional practice pit and flag records | Historical public data; missing observations remain missing |
 | Jolpica | Qualifying/race/sprint classifications; season history | Pagination counts driver-result rows, including split races |
 | Reviewed event file | Confirmed entry changes and annotations | Explicit source URL, publication, observation and effective times |
 
@@ -42,7 +42,7 @@ The trained race model uses normalized qualifying rank, recent driver/team finis
 
 Current-race result, status, points, fastest lap and observed race weather are not predictors. The target is normalized final-classification position, converted back to a complete within-event ranking. Retirements and disqualifications can therefore produce large position errors.
 
-The experimental weekend engine uses historical form plus completed-session observations. FP observations are the median of each driver's three fastest timed non-pit-out laps. This is a timing proxy, not fuel/tyre-adjusted pace. SQ uses a timing proxy when an official classification is unavailable.
+The experimental weekend engine uses historical form plus completed-session observations. FP evidence uses median lap time over clean consecutive laps, matched within the same practice session on tyre compound and age. The comparable window starts within 15 minutes across drivers and requires at least three laps for at least two drivers. Select by driver coverage, then stint-window length, not by lap speed. Stint edges, duplicate timing rows, flagged laps and pit laps are excluded where detectable. Unmatched entrants receive no practice evidence. Reports include per-driver pace, age window, lap count and whether auxiliary feeds were present. This is not fuel-, traffic- or weather-adjusted pace. SQ uses a timing proxy when an official classification is unavailable.
 
 Base form = 0.5 × driver form + 0.3 × team form + 0.2 × driver circuit form. It receives weight 1.0. Completed practice sessions share total weight 0.8; Q → R and SQ → S receive 2.5; S → R receives 0.8. Missing driver observations add no weight. These weights are explicit heuristics, not optimized or calibrated coefficients.
 

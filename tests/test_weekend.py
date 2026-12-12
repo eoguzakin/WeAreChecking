@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 from wearechecking.contracts import DataContractError
 from wearechecking.events import apply_events, active_events
-from wearechecking.weekend import forecast_weekend
+from wearechecking.weekend import forecast_weekend, save_weekend
 
 
 @pytest.fixture
@@ -28,7 +28,7 @@ def past():
 def weekend(entries):
     class SyntheticWeekend:
         path = Path("synthetic-weekend")
-        manifest = {"observed_at": "2026-01-01T00:00:00Z", "sessions": {
+        manifest = {"observed_at": "2026-01-01T00:00:00Z", "files": {"FP1/stints.parquet": {}}, "sessions": {
             "FP1": {"event_end_bound_utc": "2024-03-01T11:00Z", "classification_available": False},
             "SQ": {"event_end_bound_utc": "2024-03-01T15:00Z", "classification_available": True},
             "S": {"event_end_bound_utc": "2024-03-02T11:00Z", "classification_available": True},
@@ -45,7 +45,14 @@ def weekend(entries):
             if name == "participants":
                 return pd.DataFrame({"DriverNumber": ["1", "2"], "Abbreviation": ["AAA", "BBB"]})
             if name == "laps":
-                return pd.DataFrame({"DriverNumber": ["1", "2"], "LapTime": pd.to_timedelta([92, 90], unit="s")})
+                return pd.DataFrame({"DriverNumber": ["1"] * 5 + ["2"] * 5,
+                                     "LapNumber": list(range(1, 6)) * 2,
+                                     "LapStartDate": pd.date_range("2024-03-01T10:00Z", periods=5, freq="2min").tolist() * 2,
+                                     "LapTime": pd.to_timedelta([92] * 5 + [90] * 5, unit="s")})
+            if name == "stints":
+                return pd.DataFrame({"driver_number": [1, 2], "lap_start": [1, 1],
+                                     "lap_end": [5, 5], "compound": ["MEDIUM", "MEDIUM"],
+                                     "tyre_age_at_start": [0, 0]})
             if name == "results":
                 return pd.DataFrame({"DriverId": ["a", "b"], "Position": [2, 1]})
             raise AssertionError(name)
@@ -66,7 +73,7 @@ def test_before_weekend_forecasts_all_sessions_without_reading_results(weekend, 
     assert weekend.accesses == []
 
 
-def test_updates_use_completed_sessions_only(weekend, past, entries):
+def test_updates_use_completed_sessions_only(weekend, past, entries, tmp_path):
     early = forecast_weekend(weekend, past, entries, "test", "2024-03-01T12:00Z")
     assert {code for code, name in weekend.accesses} == {"FP1"}
     weekend.accesses.clear()
@@ -75,7 +82,20 @@ def test_updates_use_completed_sessions_only(weekend, past, entries):
     assert ("R", "results") not in weekend.accesses
     assert late["forecasts"][0]["ranking"][0]["driver_id"] == "b"
     assert late["forecasts"][0]["observations_used"] == ["FP1", "S", "Q"]
+    assert late["forecasts"][0]["practice_pace"]["FP1"]["b"]["seconds_per_lap"] == 90
+    assert late["forecasts"][0]["practice_pace"]["FP1"]["b"]["lap_count"] == 3
     assert early["cutoff_utc"] != late["cutoff_utc"]
+    folder = save_weekend(late, tmp_path)
+    assert "FP1: comparable practice pace" in (folder / "forecast.html").read_text(encoding="utf-8")
+    assert '"seconds_per_lap": 90.0' in (folder / "forecast.json").read_text(encoding="utf-8")
+
+
+def test_without_stints_falls_back_to_history(weekend, past, entries):
+    weekend.manifest = dict(weekend.manifest, files={})
+    report = forecast_weekend(weekend, past, entries, "test", "2024-03-01T12:00Z")
+    for forecast in report["forecasts"]:
+        assert forecast["observations_used"] == []
+        assert forecast["practice_pace"] == {}
 
 
 def test_exact_session_end_not_available_yet(weekend, past, entries):
