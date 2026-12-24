@@ -1,7 +1,7 @@
 # Project status
 
 **First draft complete. Under active development.**
-Last verified: 5 November 2026.
+First draft verified: 5 November 2026. Win probabilities verified: 24 December 2026.
 
 ## Delivered
 
@@ -14,7 +14,17 @@ Last verified: 5 November 2026.
 
 The initial trained model does not beat the qualifying-order baseline on held-out position MAE. See MODEL_CARD.md for the exact result and exclusions.
 
-## Verification
+## Win probabilities — 24 December 2026
+
+- F1DB download with version, checksum and attribution; official starting grids from 2008 on.
+- Win and podium probabilities at three cutoffs in one command, with saved JSON and HTML reports.
+- Backtest on 2018 to 2025 and one test on 2026. The test did not settle whether the model beats the starting grid. See [method and results](WIN_PROBABILITY.md).
+- The F1DB data gives exactly the published qualifying-order baselines for 2024 and 2025 on the same races.
+- 82 Python tests and 6 dashboard tests passed. The new tests failed as they should for ten mistakes planted on purpose, such as training on the predicted season.
+- Notebooks passed the structure check only. They were not executed, because OpenF1 and Jolpica were not reachable from the machine used. They do not use the new code.
+- Not run on Windows yet.
+
+## Verification of the first draft
 
 - 37 local regression tests passed.
 - All three notebooks executed and their HTML exports were visually checked.
@@ -28,7 +38,8 @@ The initial trained model does not beat the qualifying-order baseline on held-ou
 - All workflows are reconstructed historical demonstrations; no live service.
 - Multi-session weights are heuristic and not backtested.
 - News ingestion is manual; no automatic crawler or unattended refresh.
-- Circuit geometry, tyre degradation, forecast weather and calibrated uncertainty remain planned.
+- Circuit geometry, tyre degradation, forecast weather and retirement risk remain planned.
+- Win probabilities for a race still to come work only before the weekend, because F1DB publishes after each race.
 - Driver/event behavior has synthetic regression coverage; it is not evidence of performance on rare real-world incidents.
 - CI configuration is included. Local checks are reported separately from remote CI.
 

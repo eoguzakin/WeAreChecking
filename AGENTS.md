@@ -10,7 +10,7 @@ The user requested a complete English first draft and authorized pushing it to G
 - Use UTC and distinguish event time, source publication time and observation time.
 - Driver numbers are session-scoped. Substitutions require a new permanent identity; FP observations must not transfer by car number alone.
 - Read only completed sessions before a forecast cutoff. Save new prediction versions rather than overwriting earlier predictions.
-- Keep model selection chronological. Do not tune against the reported 2025 holdout.
+- Keep model selection chronological. Do not tune against the reported 2025 holdout or the 2026 test season.
 - Preserve source provenance, exclusions and checksum validation.
 - Keep pyproject and the Windows Python 3.13 lockfile consistent.
 - Validate with python -m pytest and python scripts/validate_notebooks.py. The latter needs downloaded example data and history.

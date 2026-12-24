@@ -13,14 +13,22 @@
 - Versioned CLI/JSON/CSV/HTML output and regression tests.
 - Repository documentation, reproducible dependencies and CI configuration.
 
+## Win probabilities — implemented, December 2026
+
+- F1DB releases with official starting grids, penalties and pit-lane starts, kept with version and checksum.
+- Win and podium probabilities before the weekend, before qualifying and before the race, in one command.
+- Season-by-season backtest, and one 2026 test under a protocol committed beforehand.
+
+The 2026 test did not settle whether the model beats the starting grid. See [method and results](WIN_PROBABILITY.md).
+
 ## Current planning cycle
 
-See the [race-winner development notes](RACE_WINNER_DEVELOPMENT.md) for the next build: source inventory, clean-stint pace, forecast cutoffs and evaluation. Start with the Bahrain replay and keep sparse data where it is available.
+See the [race-winner development notes](RACE_WINNER_DEVELOPMENT.md) for the next build: source inventory, clean-stint pace, forecast cutoffs and evaluation. Start with the Bahrain replay and keep sparse data where it is available. For the win probabilities, the next steps are a grid entered by hand for races still to come, forecasts saved before each 2027 race, and stint-based practice pace as an input.
 
 ## Next — improve the information boundary
 
 - Verified, session-specific entry lists with actual publication/observation timestamps.
-- Grid penalties, pit-lane starts, DNS/DSQ and corrected classifications without complete-case exclusions.
+- DNS/DSQ and corrected classifications without complete-case exclusions in the ranking model. F1DB now supplies grid penalties and pit-lane starts.
 - Provider schema-change tests, source reconciliation and broader historical coverage.
 - Append-only event corrections/supersession and explicit source confidence.
 
@@ -30,8 +38,8 @@ See the [race-winner development notes](RACE_WINNER_DEVELOPMENT.md) for the next
 - Tyre compound, stint age, fuel/run-plan uncertainty and robust pace estimates.
 - Circuit geometry, elevation, surface, overtaking difficulty and historical degradation.
 - Historical forecast weather vintages and forecast revisions.
-- Probabilistic rankings, retirement risk, calibration and session-aware backtests.
-- New temporal holdout and regime-shift checks; 2025 is already inspected.
+- Retirement risk and session-aware backtests for the weekend engine.
+- New temporal holdout and regime-shift checks; 2025 and 2026 are already inspected.
 
 ## Later — operational updates
 
