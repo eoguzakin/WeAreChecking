@@ -11,8 +11,8 @@ from .contracts import DataContractError
 from .f1db import ATTRIBUTION
 from .paths import prepare_dirs
 from .racelaps import ATTRIBUTION as LAPS_ATTRIBUTION, load_data
-from .winner import (FEATURES, FIRST_FEATURES, FIRST_SELECTED, FIRST_TRAINING_SEASON, Settings, WinModel,
-                     add_outcomes, build_features, source_record)
+from .winner import (FEATURES, FIRST_FEATURES, FIRST_SELECTED, FIRST_TRAINING_SEASON, SEEN_THROUGH, Settings,
+                     WinModel, add_outcomes, build_features, source_record)
 
 # The first model did best with three places at every cutoff, so only the penalty is chosen.
 CANDIDATES = [Settings(3, penalty) for penalty in (10.0, 30.0, 100.0, 300.0)]
@@ -189,8 +189,7 @@ class Backtest:
                  ("race pace in earlier races", ["driver_race_pace", "team_race_pace",
                                                  "driver_race_pace_long", "team_race_pace_long"]),
                  ("ratings and points", ["driver_rating", "team_rating", "season_points"]),
-                 ("practice", ["practice_before_race", "best_before_race", "last_before_race"]),
-                 ("sprint result", ["sprint_against_grid"])]
+                 ("practice", ["practice_before_race", "best_before_race", "last_before_race"])]
         columns, rows, previous = [], [], None
         for name, added in steps:
             columns = columns + added
@@ -208,7 +207,7 @@ def win_benchmark(archive, laps, test_season=2026, development_only=False, root=
         raise DataContractError(f"The test season must be after {FIRST_REPORTED_SEASON}.")
     data = load_data(archive, laps)
     last = test_season - 1 if development_only else test_season
-    for name in ("events", "grid", "qualifying", "practice", "results", "sprints", "race_pace"):
+    for name in ("events", "grid", "qualifying", "practice", "results", "race_pace"):
         season = data[name].event_id.str[:4].astype(int)
         data[name] = data[name].loc[season <= last]
     table, excluded = add_outcomes(build_features(data), data["results"])
@@ -244,12 +243,13 @@ def win_benchmark(archive, laps, test_season=2026, development_only=False, root=
             "selection": f"lowest mean winner log loss over seasons {FIRST_SCORED_SEASON} to the one before",
             "candidates": [asdict(c) for c in CANDIDATES], "baseline_settings": asdict(BASELINE_SETTINGS),
             "development_seasons": [development[0], development[-1]],
-            "test_season": None if development_only else test_season},
+            "test_season": None if development_only else test_season,
+            "clean_test": not development_only and test_season > SEEN_THROUGH},
         "stages": stages, "feature_groups": backtest.feature_groups(development, settings),
         "excluded_events": [e for e in excluded if int(e["event_id"][:4]) >= FIRST_TRAINING_SEASON],
         "limitations": [
             "Inputs were designed on development seasons, so those scores are optimistic.",
-            "The 2026 season had already been used to test the first model.",
+            "An input was removed after the model had been scored on 2026, so 2026 is not a clean test.",
             "Classifications are today's and can include corrections made after the next race.",
             "Rosters before qualifying are taken from the later starting grid.",
             "The bootstrap treats races as independent; form carries over between races.",

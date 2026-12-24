@@ -18,8 +18,7 @@ FUTURE = 2099
 
 def release_tables(seasons=range(2010, 2017), races=5, seed=7):
     rng = np.random.default_rng(seed)
-    out = {name: [] for name in ("races", "grid", "qualifying", "results", "fp1", "fp2", "fp3", "sq", "sprint",
-                                 "entrants")}
+    out = {name: [] for name in ("races", "grid", "qualifying", "results", "fp1", "fp2", "fp3", "sq", "entrants")}
     for season in seasons:
         teams = {d: ("new-grey" if t == "old-grey" and season >= 2013 else t) for d, t in TEAMS.items()}
         for number in range(1, races + 1):
@@ -50,10 +49,6 @@ def release_tables(seasons=range(2010, 2017), races=5, seed=7):
             out["grid"] += [{k: row[k] for k in list(row)[:7]} for row in qualifying]
             out["results"] += [dict(row, points={1: 25, 2: 18, 3: 15}.get(row["positionNumber"]))
                                for row in ranked(0.7, lambda s: {})]
-            if sprint:  # The sprint ends in reverse grid order, so it differs from the grid.
-                order = [dict(row) for row in reversed(out["grid"][-len(TEAMS):])]
-                out["sprint"] += [dict(row, positionDisplayOrder=i, positionNumber=i, positionText=str(i))
-                                  for i, row in enumerate(order, 1)]
         out["entrants"] += [dict(year=season, driverId=d, constructorId=t, rounds=None, testDriver=False)
                             for d, t in teams.items()]
     out["races"].append(race_row(FUTURE, 1, date(FUTURE, 3, 1), timed=True))
@@ -63,7 +58,7 @@ def release_tables(seasons=range(2010, 2017), races=5, seed=7):
     names = {"races": "races", "grid": "races-starting-grid-positions", "qualifying": "races-qualifying-results",
              "results": "races-race-results", "fp1": "races-free-practice-1-results",
              "fp2": "races-free-practice-2-results", "fp3": "races-free-practice-3-results",
-             "sq": "races-sprint-qualifying-results", "sprint": "races-sprint-race-results",
+             "sq": "races-sprint-qualifying-results",
              "entrants": "seasons-entrants-drivers"}
     tables = {full: pd.DataFrame(out[short]) for short, full in names.items()}
     people = [*TEAMS, "tester"]

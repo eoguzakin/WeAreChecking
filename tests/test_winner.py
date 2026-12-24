@@ -45,7 +45,7 @@ def test_target_and_later_outcomes_cannot_change_a_forecast(data, before):
     results.loc[later, "points"] = 99.0
     pace = data["race_pace"]
     pace.loc[pace.event_id.ge("2015-03"), "pace"] = 4.0
-    for name in ("grid", "qualifying", "practice", "sprints"):
+    for name in ("grid", "qualifying", "practice"):
         data[name] = data[name].loc[data[name].event_id.le("2015-03")]
     assert forecast_race(data, 2015, 3, before) == first
 
@@ -61,10 +61,7 @@ def test_earlier_races_this_season_update_history_but_not_weights(data):
 
 
 def test_stage_only_sees_its_own_inputs(data):
-    # Round 4 is a sprint weekend, so it also has a sprint result.
-    weekend, qualifying, race = (forecast_race(data, 2015, 4, stage) for stage in FEATURES)
-    data["sprints"] = data["sprints"].loc[data["sprints"].event_id.ne("2015-04")]
-    assert not np.allclose(chances(forecast_race(data, 2015, 4, "race")), chances(race))
+    weekend, qualifying = (forecast_race(data, 2015, 4, stage) for stage in ("weekend", "qualifying"))
     target = data["grid"].event_id.eq("2015-04")
     data["qualifying"].loc[data["qualifying"].event_id.eq("2015-04"), "gap"] = 4.0
     data["grid"].loc[target, "grid"] = data["grid"].loc[target, "grid"].to_numpy()[::-1]

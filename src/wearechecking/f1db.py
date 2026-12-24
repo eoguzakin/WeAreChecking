@@ -142,7 +142,6 @@ def load_archive(folder, first_season=2008):
                 "FP3": "races-free-practice-3-results", "SQ": "races-sprint-qualifying-results"}
     raw = _read_tables(target, [
         "races", "races-starting-grid-positions", "races-qualifying-results", "races-race-results",
-        "races-sprint-race-results",
         "seasons-entrants-drivers", "drivers", "constructors", "constructors-chronology", *sessions.values()])
     # A renamed team keeps its history: Force India, Racing Point and Aston Martin are one entry.
     chain = raw["constructors-chronology"].sort_values("positionDisplayOrder")
@@ -176,9 +175,7 @@ def load_archive(folder, first_season=2008):
     results["position"] = results.groupby("event_id").cumcount() + 1
     results["classified"] = results.positionNumber.notna()
     results["points"] = pd.to_numeric(results.points, errors="coerce").fillna(0.0)
-    sprints = rows("races-sprint-race-results")
-    sprints["position"] = sprints.groupby("event_id").cumcount() + 1
-    for name, table in (("grid", grid), ("qualifying", qualifying), ("results", results), ("sprint", sprints)):
+    for name, table in (("grid", grid), ("qualifying", qualifying), ("results", results)):
         if table.duplicated(["event_id", "driver_id"]).any():
             raise DataContractError(f"Duplicate driver in the F1DB {name} table.")
     entrants = rows("seasons-entrants-drivers")
@@ -191,7 +188,6 @@ def load_archive(folder, first_season=2008):
         "qualifying": qualifying[identity + ["qualifying_position", "gap"]],
         "practice": pd.concat(laps, ignore_index=True).dropna(subset=["gap"]),
         "results": results[identity + ["position", "classified", "points"]],
-        "sprints": sprints[["event_id", "driver_id", "position"]],
         "entrants": entrants[["year", "driver_id", "team_id", "constructor_id", "rounds"]],
         "driver_names": raw["drivers"].set_index("id")["name"].to_dict(),
         "driver_births": raw["drivers"].set_index("id").dateOfBirth.to_dict(),

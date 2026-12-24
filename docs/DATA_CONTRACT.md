@@ -10,7 +10,8 @@ Status: first draft, under active development.
 | OpenF1 | Session participants, laps, weather, stints, optional practice pit and flag records | Historical public data; missing observations remain missing |
 | Jolpica | Qualifying/race/sprint classifications; season history | Pagination counts driver-result rows, including split races |
 | Reviewed event file | Confirmed entry changes and annotations | Explicit source URL, publication, observation and effective times |
-| F1DB release (CC BY 4.0) | Official starting grids, qualifying, practice and results for the win probabilities | One dated release per download; no publication times for single results |
+| F1DB release (CC BY 4.0) | Official starting grids, qualifying, practice, results and points for the win probabilities | One dated release per download; no publication times for single results |
+| RaceData by TracingInsights (CC BY-NC-SA 4.0, no commercial use) | Every race lap time since 2008, for race pace in earlier races | One commit per download; race dates and drivers are checked against F1DB |
 
 Weekend and history downloads create immutable folders. Raw responses, normalized tables and a manifest record source URLs, observation time, row counts and SHA-256 checksums. A failed download stays failed and cannot be opened as a complete snapshot. Readers reject changed files and paths outside the snapshot.
 
@@ -46,7 +47,7 @@ The trained race model uses normalized qualifying rank, recent driver/team finis
 
 Current-race result, status, points, fastest lap and observed race weather are not predictors. The target is normalized final-classification position, converted back to a complete within-event ranking. Retirements and disqualifications can therefore produce large position errors.
 
-The win probabilities use earlier finishing positions, wins and qualifying pace of driver and team, best practice laps, qualifying gaps within the same segment and the official grid slot. The target is the official winner. See [win and podium probabilities](WIN_PROBABILITY.md).
+The win probabilities use qualifying pace, race pace, ratings and points from earlier races, best practice laps, qualifying gaps within the same segment and the official grid slot. The target is the official winner. See [win and podium probabilities](WIN_PROBABILITY.md).
 
 The experimental weekend engine uses historical form plus completed-session observations. FP evidence uses median lap time over clean consecutive laps, matched within the same practice session on tyre compound and age. The comparable window starts within 15 minutes across drivers and requires at least three laps for at least two drivers. Select by driver coverage, then stint-window length, not by lap speed. Stint edges, duplicate timing rows, flagged laps and pit laps are excluded where detectable. Unmatched entrants receive no practice evidence. Reports include per-driver pace, age window, lap count and whether auxiliary feeds were present. This is not fuel-, traffic- or weather-adjusted pace. SQ uses a timing proxy when an official classification is unavailable.
 
@@ -57,7 +58,7 @@ Base form = 0.5 × driver form + 0.3 × team form + 0.2 × driver circuit form. 
 - Qualifying baseline: prediction.csv, inputs.csv, metadata.json, optional evaluation files.
 - Trained race prediction: ranking, frozen feature table, source observation time, model and input hashes.
 - Weekend update: versioned JSON and HTML, cutoff, source snapshot, entry/event/history hashes and applied events.
-- Win probabilities: versioned JSON and HTML, cutoff, fitted weights, F1DB release and checksum, file hashes.
+- Win probabilities: versioned JSON and HTML, cutoff, fitted weights, version and checksum of both data sources, file hashes.
 - Benchmark: train/validation/test protocol, candidate results, selected model, event exclusions, per-event errors and baseline comparison.
 
 Position MAE, Spearman and top-three overlap are averaged across events. The paired bootstrap resamples events, not individual drivers; temporal dependence still limits the interval's interpretation.

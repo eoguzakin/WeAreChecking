@@ -11,7 +11,8 @@ The user requested a complete English first draft and authorized pushing it to G
 - Driver numbers are session-scoped. Substitutions require a new permanent identity; FP observations must not transfer by car number alone.
 - Read only completed sessions before a forecast cutoff. Save new prediction versions rather than overwriting earlier predictions.
 - Keep model selection chronological. Do not tune against the reported 2025 holdout or the 2026 test season.
-- Preserve source provenance, exclusions and checksum validation.
+- The win models have used 2026 twice, and its second run led to removing one input. Do not report a 2026 score of the current win model as a test. The next clean test season is 2027.
+- Preserve source provenance, exclusions and checksum validation. The race lap times are licensed for non-commercial use only.
 - Keep pyproject and the Windows Python 3.13 lockfile consistent.
 - Validate with python -m pytest and python scripts/validate_notebooks.py. The latter needs downloaded example data and history.
 - Do not commit raw downloads, environments, cache files, model binaries, credentials or absolute user paths.

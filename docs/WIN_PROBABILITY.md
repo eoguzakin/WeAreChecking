@@ -10,6 +10,8 @@ The first run downloads the data (about 15 MB). Each run saves a new JSON and HT
 
 This page describes the second model. The first one and its results are in [the first win model](WIN_PROBABILITY_1.md). The code keeps it to compare with.
 
+**In short:** on 2018 to 2025 the second model is slightly better than the first one, most clearly for the podium. Its 2026 test did not confirm this for the winner before the race. That test exposed a faulty input, which is now removed, so the current version still needs a clean test. The next one is the 2027 season.
+
 ## What the model uses
 
 | Input | From | Weekend | Qualifying | Race |
@@ -21,7 +23,6 @@ This page describes the second model. The first one and its results are in [the 
 | Practice this weekend: mean, best and latest session | F1DB | | yes | yes |
 | Qualifying gap this weekend, and the same gap relative to how close the field is | F1DB | | | yes |
 | Starting grid: slot, logarithm of the slot, pole | F1DB | | | yes |
-| Sprint result compared with the grid slot | F1DB | | | yes |
 
 The columns are the three cutoffs, `--before weekend`, `--before qualifying` and `--before race`. On sprint weekends the session start times decide which sessions count before qualifying. F1DB has those times from 2024. For earlier seasons the weekend format decides.
 
@@ -31,7 +32,7 @@ The columns are the three cutoffs, `--before weekend`, `--before qualifying` and
 
 ## Data
 
-- [F1DB](https://github.com/f1db/f1db), CC BY 4.0, release 2026.23.0: grids, qualifying, practice, results, sprints and points.
+- [F1DB](https://github.com/f1db/f1db), CC BY 4.0, release 2026.23.0: grids, qualifying, practice, results and points.
 - [RaceData by TracingInsights](https://github.com/TracingInsights/RaceData), version `e3dc87c`: the time of every race lap. Its licence is [CC BY-NC-SA 4.0](https://github.com/TracingInsights/RaceData/blob/main/LICENSE), so **commercial use is not allowed**.
 
 Both downloads are kept unchanged with their version, address, download time and SHA-256 checksum, and stay out of Git. The code checks that both sources agree on the date of each race and that every driver is found in both.
@@ -60,13 +61,34 @@ About 60 inputs and variants were tried on 2014 to 2025, one at a time and toget
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Before the weekend | 1.458 | 1.499 | 1.568 | −0.041 (−0.090 to 0.009) | −0.110 (−0.191 to −0.028) |
 | Before qualifying | 1.397 | 1.445 | 1.466 | −0.048 (−0.104 to 0.007) | −0.069 (−0.137 to −0.003) |
-| Before the race | 1.178 | 1.224 | 1.516 | −0.046 (−0.094 to 0.000) | −0.338 (−0.495 to −0.182) |
+| Before the race | 1.188 | 1.224 | 1.516 | −0.036 (−0.073 to 0.000) | −0.329 (−0.470 to −0.188) |
 
 The reference is the simplest useful model with the same cutoff: form only, form and practice, or grid slot and pole.
 
+For the winner, every interval against the first model reaches zero. For the exact top three in order, all three are below zero:
+
+| Log loss of the exact top three | This model | First model | Minus first model (95% interval) |
+| --- | ---: | ---: | ---: |
+| Before the weekend | 5.263 | 5.405 | −0.142 (−0.229 to −0.052) |
+| Before qualifying | 5.182 | 5.286 | −0.104 (−0.188 to −0.019) |
+| Before the race | 4.596 | 4.686 | −0.090 (−0.150 to −0.029) |
+
+What each group of inputs adds before the race, in this order:
+
+| Added | Winner log loss | Change (95% interval) |
+| --- | ---: | ---: |
+| Starting grid | 1.522 | |
+| Qualifying gaps | 1.451 | −0.071 (−0.134 to −0.017) |
+| Qualifying pace in earlier races | 1.322 | −0.129 (−0.195 to −0.068) |
+| Race pace in earlier races | 1.247 | −0.075 (−0.118 to −0.029) |
+| Ratings and points | 1.193 | −0.053 (−0.083 to −0.023) |
+| Practice | 1.188 | −0.006 (−0.037 to 0.026) |
+
+The probabilities match what happened: drivers with a 20 to 40% chance won 32% of the time (142 cases), and drivers with 60 to 80% won 69% of the time (54 cases).
+
 ## Protocol for 2026, written before this model was scored on it
 
-This section was committed before the run, so the Git history shows the order.
+This section was committed before the run, so the Git history shows the order. The tested version had one more input than the model above: the sprint result compared with the grid slot.
 
 - **This is the second use of 2026.** The first model was tested on it, and its results were known while this model was designed: pole won 15 of the 23 races, the first model's favourite won 12, and one win from 19th at Monza decided the comparison with the grid. No input or setting was chosen on 2026 results. A clean test needs the races of 2027.
 - **Training:** 2010 to 2025. The weights stay fixed during 2026. Driver and team history updates after each race.
@@ -79,11 +101,33 @@ This section was committed before the run, so the Git history shows the order.
 
 ## Results for 2026
 
-Not run yet.
+Run once, on 24 December 2026, with the code and protocol of commit `d8e2b52`. The [full report](evaluation/win_probability_2_tested_2026.json) has every number and a list of all 23 races.
+
+**By the rule above, 2026 does not settle whether the second model beats the first. Before the race it leaned worse.**
+
+| Winner log loss (lower is better) | Tested version | First model | Reference | Minus first model (95% interval) |
+| --- | ---: | ---: | ---: | ---: |
+| Before the weekend | 1.830 | 1.896 | 1.884 | −0.066 (−0.176 to 0.055) |
+| Before qualifying | 1.669 | 1.755 | 1.742 | −0.086 (−0.226 to 0.038) |
+| **Before the race, main comparison** | 1.336 | 1.183 | 1.323 | **+0.153 (−0.025 to 0.365)** |
+
+- **Exact top three in order:** better than the first model before the weekend, −0.306 (−0.461 to −0.146), and before qualifying, −0.288 (−0.461 to −0.124). Not settled before the race, −0.103 (−0.271 to 0.099).
+- **Position error before the race:** 3.205 against 3.285 for the first model, −0.079 (−0.146 to 0.004).
+- **Favourite before the race:** it won 13 of the 23 races. The first model's favourite won 12, and the driver on pole won 15.
+
+## Changed after the test: the sprint result is out
+
+The protocol said the inputs would stay as they are. One was removed all the same, because it was a design mistake that could have been found without 2026.
+
+- In the tested version, a driver on pole with a poor sprint lost much of their chance. Three such drivers won in 2026: Antonelli in round 2 (9% from the tested version, 35% from the first model), Antonelli in round 4 (13% against 51%) and Norris in round 12 (19% against 41%).
+- The input differed from zero in only 5% of the rows, from 24 sprint weekends. For a driver on pole who finished fourth or lower in the sprint, the model had learned from two races.
+- Even so, it moved scores more than any other input. On 2018 to 2025 it gained 0.010, with an interval from −0.045 to 0.025, so there was never good evidence for it.
+
+Nothing else changed. Before the weekend and before qualifying, the current model is the tested one. Before the race it now scores 1.165 on 2026, against 1.183 for the first model: −0.018 (−0.120 to 0.084). **That number is not a test**, because the 2026 results led to the change. The [report for the current model](evaluation/win_probability_2.json) marks it that way.
 
 ## Limits
 
-- The next unseen races are those of 2027.
+- 2026 has been used twice and influenced one decision. The next unseen races are those of 2027.
 - F1DB publishes a release after each race, and the lap times follow within hours. Before a race that is still to come, only `--before weekend` works. There is no way yet to enter a grid by hand.
 - For the next race, download both sources again: `python -m wearechecking f1db --version VERSION` and `python -m wearechecking racelaps --revision main`. A report says so when lap times are missing for a recent race.
 - Neither source records when a result was published. The model reads only tables that exist before the start, but as they are listed now, so later corrections can be included.

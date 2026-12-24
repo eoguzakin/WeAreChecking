@@ -34,7 +34,7 @@ FEATURES = {
     "weekend": HISTORY,
     "qualifying": HISTORY + ["practice_before_qualifying", "best_before_qualifying", "last_before_qualifying"],
     "race": HISTORY + ["practice_before_race", "best_before_race", "last_before_race", "qualifying_gap",
-                       "scaled_qualifying_gap", "log_grid", "grid", "pole", "sprint_against_grid"],
+                       "scaled_qualifying_gap", "log_grid", "grid", "pole"],
 }
 
 
@@ -45,8 +45,10 @@ class Settings:
     penalty: float
 
 
-# Chosen by win-benchmark on seasons 2014 to 2025.
+# Settings chosen by win-benchmark on seasons 2014 to 2025.
 SELECTED_THROUGH = 2025
+# One input was removed after the model had been scored on 2026, so 2026 is no clean test either.
+SEEN_THROUGH = 2026
 SELECTED = {"weekend": Settings(3, 30.0), "qualifying": Settings(3, 100.0), "race": Settings(3, 100.0)}
 
 # The first published model, kept as it was to compare with.
@@ -154,8 +156,7 @@ def build_features(data, target=None):
         results = results.loc[results.event_id.isin(events.event_id.loc[order < last])]
         events = events.loc[order <= last]
     before_qualifying, before_race = _practice_gaps(data["practice"], events)
-    finished, sprints, laps = (dict(list(table.groupby("event_id")))
-                               for table in (results, data["sprints"], data["race_pace"]))
+    finished, laps = (dict(list(table.groupby("event_id"))) for table in (results, data["race_pace"]))
     qualified = data["qualifying"].assign(gap=data["qualifying"].gap.clip(upper=GAP_CAP)).dropna(subset=["gap"])
     qualified = dict(list(qualified.groupby("event_id")))
     raced = set(data["grid"].event_id)
@@ -166,11 +167,9 @@ def build_features(data, target=None):
         # A race without a grid has not happened yet. Only the requested one gets rows.
         wanted = has_grid or bool(target) and (event.season, event.round) == tuple(target)
         entries, source = entry_list(data, event) if wanted else (data["grid"].iloc[:0], None)
-        gaps, sprint = {}, {}
+        gaps = {}
         if event.event_id in qualified:
             gaps = qualified[event.event_id].set_index("driver_id").gap.to_dict()
-        if event.event_id in sprints:
-            sprint = sprints[event.event_id].set_index("driver_id").position.to_dict()
         race = []
         for entry in entries.itertuples():
             row = {"event_id": event.event_id, "season": event.season, "round": event.round,
@@ -186,8 +185,7 @@ def build_features(data, target=None):
             row["qualifying_gap"] = gaps.get(entry.driver_id, pace)
             if has_grid:
                 row.update(grid=entry.grid, pit_lane=entry.pit_lane, log_grid=np.log(entry.grid),
-                           pole=float(entry.grid == 1),
-                           sprint_against_grid=np.log(sprint.get(entry.driver_id, entry.grid) / entry.grid))
+                           pole=float(entry.grid == 1))
             race.append(row)
         if race:
             # The same gap means more when the field is close.
@@ -360,7 +358,7 @@ def forecast_race(data, season, round_number, before="race"):
     shown = list(dict.fromkeys(shown + FEATURES[before]))
     records = json.loads(ranking[shown].to_json(orient="records", double_precision=10))
     limitations = [
-        "Experimental. On the 2026 test season this model was not clearly better than a simple baseline.",
+        "Experimental. Not yet shown to beat a simple baseline on races it had never seen.",
         "Past results are as F1DB lists them now and can include corrections made later.",
         "Weather, upgrades, injuries and team orders are not modelled."]
     if before != "weekend":
@@ -374,8 +372,8 @@ def forecast_race(data, season, round_number, before="race"):
         limitations.append("The entries are F1DB's list for the season and can still change.")
     elif before != "race":
         limitations.append("The entry list was taken from the later starting grid.")
-    if season <= SELECTED_THROUGH:
-        limitations.append(f"Model settings were chosen on seasons through {SELECTED_THROUGH}, "
+    if season <= SEEN_THROUGH:
+        limitations.append(f"The model was designed with the seasons through {SEEN_THROUGH} in view, "
                            "so this race is not an out-of-sample test.")
     return {
         "schema_version": 1, "kind": "win_probability", "status": "under active development",

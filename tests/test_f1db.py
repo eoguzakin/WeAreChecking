@@ -64,7 +64,7 @@ def test_2027_layout_gives_the_same_tables(serve, tmp_path):
     requested = serve(as_tgz(tables))
     new = f1db.load_archive(f1db.fetch_archive("2027.1.0", tmp_path))
     assert requested[-1].endswith("v2027.1.0/f1db-csv.tgz")
-    for name in ("events", "grid", "qualifying", "practice", "results", "sprints"):
+    for name in ("events", "grid", "qualifying", "practice", "results"):
         pd.testing.assert_frame_equal(old[name], new[name])
 
 

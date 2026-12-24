@@ -1,0 +1,2401 @@
+{
+  "schema_version": 2,
+  "status": "under active development",
+  "mode": "reconstructed",
+  "created_at": "2026-12-24T23:40:36.737628+00:00",
+  "source": {
+    "source": "F1DB",
+    "version": "2026.23.0",
+    "url": "https://github.com/f1db/f1db/releases/download/v2026.23.0/f1db-csv.zip",
+    "sha256": "4507ecb6ccdaba59a65432bcf2645bee9473a5d7ee04e70295c420a57a353780",
+    "observed_at": "2026-12-24T22:48:31.548994+00:00"
+  },
+  "laps_source": {
+    "source": "RaceData",
+    "version": "e3dc87c4862e1cfeb2fbfec758233484defd3bc3",
+    "url": "https://raw.githubusercontent.com/TracingInsights/RaceData/e3dc87c4862e1cfeb2fbfec758233484defd3bc3/data.zip",
+    "sha256": "78d881ccb565527dd3a2171fc67ba7bc85233a625669bfd40c439c2cbfa20e9f",
+    "observed_at": "2026-12-24T23:33:01.971468+00:00"
+  },
+  "attribution": "Contains data from F1DB (https://github.com/f1db/f1db), licensed under CC BY 4.0. Race lap times from RaceData by TracingInsights (https://github.com/TracingInsights/RaceData), licensed under CC BY-NC-SA 4.0, no commercial use.",
+  "protocol": {
+    "target": "official Grand Prix winner; podium and finishing order are secondary",
+    "training": "every season from 2010 to the one before the predicted season",
+    "within_season": "weights stay fixed; driver and team history updates after each race",
+    "first_model": "inputs and settings as published in win_probability_2026.json",
+    "selection": "lowest mean winner log loss over seasons 2014 to the one before",
+    "candidates": [
+      {
+        "places": 3,
+        "penalty": 10.0
+      },
+      {
+        "places": 3,
+        "penalty": 30.0
+      },
+      {
+        "places": 3,
+        "penalty": 100.0
+      },
+      {
+        "places": 3,
+        "penalty": 300.0
+      }
+    ],
+    "baseline_settings": {
+      "places": 1,
+      "penalty": 1.0
+    },
+    "development_seasons": [
+      2018,
+      2025
+    ],
+    "test_season": 2026,
+    "clean_test": false
+  },
+  "stages": {
+    "weekend": {
+      "features": [
+        "driver_pace",
+        "team_pace",
+        "driver_race_pace",
+        "team_race_pace",
+        "driver_race_pace_long",
+        "team_race_pace_long",
+        "driver_rating",
+        "team_rating",
+        "season_points"
+      ],
+      "first_model_features": [
+        "driver_form",
+        "team_form",
+        "driver_wins",
+        "team_wins",
+        "driver_pace",
+        "team_pace"
+      ],
+      "first_model_settings": {
+        "places": 3,
+        "penalty": 3.0
+      },
+      "baseline_features": [
+        "driver_form",
+        "team_form"
+      ],
+      "development": {
+        "settings_by_season": {
+          "2018": {
+            "places": 3,
+            "penalty": 10.0
+          },
+          "2019": {
+            "places": 3,
+            "penalty": 10.0
+          },
+          "2020": {
+            "places": 3,
+            "penalty": 10.0
+          },
+          "2021": {
+            "places": 3,
+            "penalty": 30.0
+          },
+          "2022": {
+            "places": 3,
+            "penalty": 30.0
+          },
+          "2023": {
+            "places": 3,
+            "penalty": 30.0
+          },
+          "2024": {
+            "places": 3,
+            "penalty": 30.0
+          },
+          "2025": {
+            "places": 3,
+            "penalty": 30.0
+          }
+        },
+        "model": {
+          "races": 173,
+          "log_loss": 1.4579,
+          "brier": 0.6611,
+          "top_pick": 0.5087,
+          "winner_probability": 0.3226,
+          "podium_brier": 0.0779,
+          "podium_order_log_loss": 5.2631,
+          "position_mae": 3.7284,
+          "spearman": 0.6037,
+          "top3_overlap": 0.6069
+        },
+        "first_model": {
+          "races": 173,
+          "log_loss": 1.499,
+          "brier": 0.6677,
+          "top_pick": 0.5029,
+          "winner_probability": 0.304,
+          "podium_brier": 0.0792,
+          "podium_order_log_loss": 5.4052,
+          "position_mae": 3.7864,
+          "spearman": 0.5956,
+          "top3_overlap": 0.5838
+        },
+        "baseline": {
+          "races": 173,
+          "log_loss": 1.568,
+          "brier": 0.6904,
+          "top_pick": 0.4855,
+          "winner_probability": 0.2965,
+          "podium_brier": 0.0817,
+          "podium_order_log_loss": 5.5091,
+          "position_mae": 3.8067,
+          "spearman": 0.5905,
+          "top3_overlap": 0.5857
+        },
+        "model_minus": {
+          "first_model": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 173,
+              "mean_difference": -0.0411,
+              "bootstrap_95_interval": [
+                -0.0899,
+                0.0091
+              ],
+              "races_improved": 104
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 173,
+              "mean_difference": -0.1421,
+              "bootstrap_95_interval": [
+                -0.229,
+                -0.0518
+              ],
+              "races_improved": 111
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 173,
+              "mean_difference": -0.0013,
+              "bootstrap_95_interval": [
+                -0.0028,
+                0.0002
+              ],
+              "races_improved": 101
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 173,
+              "mean_difference": -0.058,
+              "bootstrap_95_interval": [
+                -0.1078,
+                -0.007
+              ],
+              "races_improved": 86
+            }
+          },
+          "baseline": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 173,
+              "mean_difference": -0.1101,
+              "bootstrap_95_interval": [
+                -0.1912,
+                -0.028
+              ],
+              "races_improved": 90
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 173,
+              "mean_difference": -0.246,
+              "bootstrap_95_interval": [
+                -0.3843,
+                -0.109
+              ],
+              "races_improved": 104
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 173,
+              "mean_difference": -0.0038,
+              "bootstrap_95_interval": [
+                -0.0067,
+                -0.001
+              ],
+              "races_improved": 99
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 173,
+              "mean_difference": -0.0783,
+              "bootstrap_95_interval": [
+                -0.1423,
+                -0.0151
+              ],
+              "races_improved": 88
+            }
+          }
+        },
+        "log_loss_by_season": {
+          "2018": {
+            "model": 1.5005,
+            "first_model": 1.6272,
+            "baseline": 1.8291
+          },
+          "2019": {
+            "model": 1.4769,
+            "first_model": 1.4787,
+            "baseline": 1.4512
+          },
+          "2020": {
+            "model": 1.4388,
+            "first_model": 1.3644,
+            "baseline": 1.4354
+          },
+          "2021": {
+            "model": 1.6463,
+            "first_model": 1.6364,
+            "baseline": 1.8649
+          },
+          "2022": {
+            "model": 1.3656,
+            "first_model": 1.4684,
+            "baseline": 1.6277
+          },
+          "2023": {
+            "model": 0.7244,
+            "first_model": 0.822,
+            "baseline": 0.7707
+          },
+          "2024": {
+            "model": 1.881,
+            "first_model": 1.8698,
+            "baseline": 1.8457
+          },
+          "2025": {
+            "model": 1.5786,
+            "first_model": 1.6516,
+            "baseline": 1.6617
+          }
+        },
+        "log_loss_by_weekend_format": {
+          "standard": {
+            "races": 149,
+            "model": 1.4429,
+            "first_model": 1.4802,
+            "baseline": 1.5612
+          },
+          "sprint": {
+            "races": 24,
+            "model": 1.5506,
+            "first_model": 1.6154,
+            "baseline": 1.61
+          }
+        },
+        "calibration": [
+          {
+            "from": 0.0,
+            "to": 0.01,
+            "drivers": 2321,
+            "mean_probability": 0.0015,
+            "win_rate": 0.0013
+          },
+          {
+            "from": 0.01,
+            "to": 0.05,
+            "drivers": 386,
+            "mean_probability": 0.0267,
+            "win_rate": 0.0233
+          },
+          {
+            "from": 0.05,
+            "to": 0.1,
+            "drivers": 228,
+            "mean_probability": 0.072,
+            "win_rate": 0.0833
+          },
+          {
+            "from": 0.1,
+            "to": 0.2,
+            "drivers": 221,
+            "mean_probability": 0.1394,
+            "win_rate": 0.086
+          },
+          {
+            "from": 0.2,
+            "to": 0.4,
+            "drivers": 190,
+            "mean_probability": 0.2921,
+            "win_rate": 0.3105
+          },
+          {
+            "from": 0.4,
+            "to": 0.6,
+            "drivers": 89,
+            "mean_probability": 0.4752,
+            "win_rate": 0.5169
+          },
+          {
+            "from": 0.6,
+            "to": 0.8,
+            "drivers": 21,
+            "mean_probability": 0.6811,
+            "win_rate": 0.8571
+          }
+        ]
+      },
+      "settings_for_test": {
+        "places": 3,
+        "penalty": 30.0
+      },
+      "test": {
+        "settings_by_season": {
+          "2026": {
+            "places": 3,
+            "penalty": 30.0
+          }
+        },
+        "model": {
+          "races": 23,
+          "log_loss": 1.8298,
+          "brier": 0.8106,
+          "top_pick": 0.2609,
+          "winner_probability": 0.1835,
+          "podium_brier": 0.0822,
+          "podium_order_log_loss": 5.7627,
+          "position_mae": 3.668,
+          "spearman": 0.6644,
+          "top3_overlap": 0.4783
+        },
+        "first_model": {
+          "races": 23,
+          "log_loss": 1.8956,
+          "brier": 0.8309,
+          "top_pick": 0.2174,
+          "winner_probability": 0.1703,
+          "podium_brier": 0.0867,
+          "podium_order_log_loss": 6.0691,
+          "position_mae": 3.6798,
+          "spearman": 0.6675,
+          "top3_overlap": 0.4493
+        },
+        "baseline": {
+          "races": 23,
+          "log_loss": 1.8838,
+          "brier": 0.8439,
+          "top_pick": 0.1304,
+          "winner_probability": 0.1727,
+          "podium_brier": 0.0894,
+          "podium_order_log_loss": 6.214,
+          "position_mae": 3.7431,
+          "spearman": 0.6557,
+          "top3_overlap": 0.4638
+        },
+        "model_minus": {
+          "first_model": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 23,
+              "mean_difference": -0.0659,
+              "bootstrap_95_interval": [
+                -0.1756,
+                0.0553
+              ],
+              "races_improved": 13
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 23,
+              "mean_difference": -0.3064,
+              "bootstrap_95_interval": [
+                -0.4607,
+                -0.1465
+              ],
+              "races_improved": 18
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 23,
+              "mean_difference": -0.0045,
+              "bootstrap_95_interval": [
+                -0.0074,
+                -0.0017
+              ],
+              "races_improved": 16
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 23,
+              "mean_difference": -0.0119,
+              "bootstrap_95_interval": [
+                -0.1186,
+                0.0949
+              ],
+              "races_improved": 10
+            }
+          },
+          "baseline": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 23,
+              "mean_difference": -0.054,
+              "bootstrap_95_interval": [
+                -0.1906,
+                0.0909
+              ],
+              "races_improved": 12
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 23,
+              "mean_difference": -0.4513,
+              "bootstrap_95_interval": [
+                -0.7627,
+                -0.144
+              ],
+              "races_improved": 17
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 23,
+              "mean_difference": -0.0072,
+              "bootstrap_95_interval": [
+                -0.0137,
+                -0.0016
+              ],
+              "races_improved": 13
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 23,
+              "mean_difference": -0.0751,
+              "bootstrap_95_interval": [
+                -0.2411,
+                0.087
+              ],
+              "races_improved": 14
+            }
+          }
+        },
+        "log_loss_by_season": {
+          "2026": {
+            "model": 1.8298,
+            "first_model": 1.8956,
+            "baseline": 1.8838
+          }
+        },
+        "log_loss_by_weekend_format": {
+          "standard": {
+            "races": 17,
+            "model": 1.7457,
+            "first_model": 1.8067,
+            "baseline": 1.7733
+          },
+          "sprint": {
+            "races": 6,
+            "model": 2.0678,
+            "first_model": 2.1476,
+            "baseline": 2.197
+          }
+        },
+        "calibration": [
+          {
+            "from": 0.0,
+            "to": 0.01,
+            "drivers": 324,
+            "mean_probability": 0.0011,
+            "win_rate": 0.0
+          },
+          {
+            "from": 0.01,
+            "to": 0.05,
+            "drivers": 32,
+            "mean_probability": 0.027,
+            "win_rate": 0.0
+          },
+          {
+            "from": 0.05,
+            "to": 0.1,
+            "drivers": 53,
+            "mean_probability": 0.076,
+            "win_rate": 0.0943
+          },
+          {
+            "from": 0.1,
+            "to": 0.2,
+            "drivers": 62,
+            "mean_probability": 0.1347,
+            "win_rate": 0.1129
+          },
+          {
+            "from": 0.2,
+            "to": 0.4,
+            "drivers": 35,
+            "mean_probability": 0.2683,
+            "win_rate": 0.3143
+          }
+        ],
+        "races": [
+          {
+            "event_id": "2026-01",
+            "winner": "george-russell",
+            "model_probability": 0.0624,
+            "first_model_probability": 0.131,
+            "baseline_probability": 0.1797,
+            "favourite": "max-verstappen",
+            "favourite_probability": 0.2892
+          },
+          {
+            "event_id": "2026-02",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.0632,
+            "first_model_probability": 0.0619,
+            "baseline_probability": 0.0678,
+            "favourite": "max-verstappen",
+            "favourite_probability": 0.2505
+          },
+          {
+            "event_id": "2026-03",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.1296,
+            "first_model_probability": 0.1456,
+            "baseline_probability": 0.134,
+            "favourite": "george-russell",
+            "favourite_probability": 0.256
+          },
+          {
+            "event_id": "2026-04",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.1726,
+            "first_model_probability": 0.2009,
+            "baseline_probability": 0.1799,
+            "favourite": "george-russell",
+            "favourite_probability": 0.2495
+          },
+          {
+            "event_id": "2026-05",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.2084,
+            "first_model_probability": 0.2464,
+            "baseline_probability": 0.2296,
+            "favourite": "george-russell",
+            "favourite_probability": 0.2178
+          },
+          {
+            "event_id": "2026-06",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.2584,
+            "first_model_probability": 0.3029,
+            "baseline_probability": 0.3101,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2584
+          },
+          {
+            "event_id": "2026-07",
+            "winner": "lewis-hamilton",
+            "model_probability": 0.1107,
+            "first_model_probability": 0.0714,
+            "baseline_probability": 0.1654,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.382
+          },
+          {
+            "event_id": "2026-08",
+            "winner": "george-russell",
+            "model_probability": 0.1601,
+            "first_model_probability": 0.2117,
+            "baseline_probability": 0.1793,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2971
+          },
+          {
+            "event_id": "2026-09",
+            "winner": "charles-leclerc",
+            "model_probability": 0.0784,
+            "first_model_probability": 0.0571,
+            "baseline_probability": 0.0523,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2964
+          },
+          {
+            "event_id": "2026-10",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.2605,
+            "first_model_probability": 0.1942,
+            "baseline_probability": 0.1208,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2605
+          },
+          {
+            "event_id": "2026-11",
+            "winner": "lando-norris",
+            "model_probability": 0.075,
+            "first_model_probability": 0.0766,
+            "baseline_probability": 0.0671,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2679
+          },
+          {
+            "event_id": "2026-12",
+            "winner": "lando-norris",
+            "model_probability": 0.1076,
+            "first_model_probability": 0.1047,
+            "baseline_probability": 0.0851,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2557
+          },
+          {
+            "event_id": "2026-13",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.2822,
+            "first_model_probability": 0.2477,
+            "baseline_probability": 0.2104,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2822
+          },
+          {
+            "event_id": "2026-14",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.3432,
+            "first_model_probability": 0.2889,
+            "baseline_probability": 0.3015,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.3432
+          },
+          {
+            "event_id": "2026-15",
+            "winner": "george-russell",
+            "model_probability": 0.1638,
+            "first_model_probability": 0.1817,
+            "baseline_probability": 0.1647,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.3412
+          },
+          {
+            "event_id": "2026-16",
+            "winner": "max-verstappen",
+            "model_probability": 0.1315,
+            "first_model_probability": 0.078,
+            "baseline_probability": 0.0916,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.3034
+          },
+          {
+            "event_id": "2026-17",
+            "winner": "max-verstappen",
+            "model_probability": 0.2133,
+            "first_model_probability": 0.1382,
+            "baseline_probability": 0.1512,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2849
+          },
+          {
+            "event_id": "2026-18",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.2757,
+            "first_model_probability": 0.2548,
+            "baseline_probability": 0.3182,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2757
+          },
+          {
+            "event_id": "2026-19",
+            "winner": "max-verstappen",
+            "model_probability": 0.2432,
+            "first_model_probability": 0.1703,
+            "baseline_probability": 0.1779,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2791
+          },
+          {
+            "event_id": "2026-20",
+            "winner": "lando-norris",
+            "model_probability": 0.0648,
+            "first_model_probability": 0.0688,
+            "baseline_probability": 0.0584,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2677
+          },
+          {
+            "event_id": "2026-21",
+            "winner": "max-verstappen",
+            "model_probability": 0.3136,
+            "first_model_probability": 0.2231,
+            "baseline_probability": 0.2421,
+            "favourite": "max-verstappen",
+            "favourite_probability": 0.3136
+          },
+          {
+            "event_id": "2026-22",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.2492,
+            "first_model_probability": 0.2556,
+            "baseline_probability": 0.2552,
+            "favourite": "max-verstappen",
+            "favourite_probability": 0.3124
+          },
+          {
+            "event_id": "2026-23",
+            "winner": "max-verstappen",
+            "model_probability": 0.252,
+            "first_model_probability": 0.2043,
+            "baseline_probability": 0.2305,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.3345
+          }
+        ]
+      }
+    },
+    "qualifying": {
+      "features": [
+        "driver_pace",
+        "team_pace",
+        "driver_race_pace",
+        "team_race_pace",
+        "driver_race_pace_long",
+        "team_race_pace_long",
+        "driver_rating",
+        "team_rating",
+        "season_points",
+        "practice_before_qualifying",
+        "best_before_qualifying",
+        "last_before_qualifying"
+      ],
+      "first_model_features": [
+        "driver_form",
+        "team_form",
+        "driver_wins",
+        "team_wins",
+        "driver_pace",
+        "team_pace",
+        "practice_before_qualifying"
+      ],
+      "first_model_settings": {
+        "places": 3,
+        "penalty": 10.0
+      },
+      "baseline_features": [
+        "driver_form",
+        "team_form",
+        "practice_before_qualifying"
+      ],
+      "development": {
+        "settings_by_season": {
+          "2018": {
+            "places": 3,
+            "penalty": 10.0
+          },
+          "2019": {
+            "places": 3,
+            "penalty": 30.0
+          },
+          "2020": {
+            "places": 3,
+            "penalty": 30.0
+          },
+          "2021": {
+            "places": 3,
+            "penalty": 100.0
+          },
+          "2022": {
+            "places": 3,
+            "penalty": 100.0
+          },
+          "2023": {
+            "places": 3,
+            "penalty": 100.0
+          },
+          "2024": {
+            "places": 3,
+            "penalty": 100.0
+          },
+          "2025": {
+            "places": 3,
+            "penalty": 100.0
+          }
+        },
+        "model": {
+          "races": 173,
+          "log_loss": 1.3974,
+          "brier": 0.647,
+          "top_pick": 0.526,
+          "winner_probability": 0.3436,
+          "podium_brier": 0.0763,
+          "podium_order_log_loss": 5.1821,
+          "position_mae": 3.6175,
+          "spearman": 0.6236,
+          "top3_overlap": 0.6262
+        },
+        "first_model": {
+          "races": 173,
+          "log_loss": 1.4453,
+          "brier": 0.6593,
+          "top_pick": 0.5029,
+          "winner_probability": 0.3231,
+          "podium_brier": 0.0773,
+          "podium_order_log_loss": 5.286,
+          "position_mae": 3.6904,
+          "spearman": 0.613,
+          "top3_overlap": 0.6146
+        },
+        "baseline": {
+          "races": 173,
+          "log_loss": 1.466,
+          "brier": 0.6716,
+          "top_pick": 0.4855,
+          "winner_probability": 0.3171,
+          "podium_brier": 0.0779,
+          "podium_order_log_loss": 5.2912,
+          "position_mae": 3.6921,
+          "spearman": 0.6111,
+          "top3_overlap": 0.6069
+        },
+        "model_minus": {
+          "first_model": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 173,
+              "mean_difference": -0.0479,
+              "bootstrap_95_interval": [
+                -0.1038,
+                0.0068
+              ],
+              "races_improved": 107
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 173,
+              "mean_difference": -0.1039,
+              "bootstrap_95_interval": [
+                -0.1876,
+                -0.0195
+              ],
+              "races_improved": 103
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 173,
+              "mean_difference": -0.001,
+              "bootstrap_95_interval": [
+                -0.0025,
+                0.0005
+              ],
+              "races_improved": 90
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 173,
+              "mean_difference": -0.073,
+              "bootstrap_95_interval": [
+                -0.12,
+                -0.029
+              ],
+              "races_improved": 88
+            }
+          },
+          "baseline": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 173,
+              "mean_difference": -0.0686,
+              "bootstrap_95_interval": [
+                -0.1367,
+                -0.0034
+              ],
+              "races_improved": 103
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 173,
+              "mean_difference": -0.1091,
+              "bootstrap_95_interval": [
+                -0.2197,
+                -0.0024
+              ],
+              "races_improved": 92
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 173,
+              "mean_difference": -0.0015,
+              "bootstrap_95_interval": [
+                -0.0037,
+                0.0006
+              ],
+              "races_improved": 95
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 173,
+              "mean_difference": -0.0746,
+              "bootstrap_95_interval": [
+                -0.1243,
+                -0.0267
+              ],
+              "races_improved": 94
+            }
+          }
+        },
+        "log_loss_by_season": {
+          "2018": {
+            "model": 1.4668,
+            "first_model": 1.5385,
+            "baseline": 1.6515
+          },
+          "2019": {
+            "model": 1.4404,
+            "first_model": 1.4376,
+            "baseline": 1.417
+          },
+          "2020": {
+            "model": 1.4622,
+            "first_model": 1.4412,
+            "baseline": 1.4571
+          },
+          "2021": {
+            "model": 1.546,
+            "first_model": 1.5252,
+            "baseline": 1.6181
+          },
+          "2022": {
+            "model": 1.3291,
+            "first_model": 1.4491,
+            "baseline": 1.5102
+          },
+          "2023": {
+            "model": 0.6475,
+            "first_model": 0.7178,
+            "baseline": 0.6916
+          },
+          "2024": {
+            "model": 1.8184,
+            "first_model": 1.8734,
+            "baseline": 1.8389
+          },
+          "2025": {
+            "model": 1.4457,
+            "first_model": 1.5353,
+            "baseline": 1.5098
+          }
+        },
+        "log_loss_by_weekend_format": {
+          "standard": {
+            "races": 149,
+            "model": 1.3648,
+            "first_model": 1.4105,
+            "baseline": 1.4395
+          },
+          "sprint": {
+            "races": 24,
+            "model": 1.5993,
+            "first_model": 1.6614,
+            "baseline": 1.6306
+          }
+        },
+        "calibration": [
+          {
+            "from": 0.0,
+            "to": 0.01,
+            "drivers": 2353,
+            "mean_probability": 0.0013,
+            "win_rate": 0.0013
+          },
+          {
+            "from": 0.01,
+            "to": 0.05,
+            "drivers": 394,
+            "mean_probability": 0.0263,
+            "win_rate": 0.0279
+          },
+          {
+            "from": 0.05,
+            "to": 0.1,
+            "drivers": 213,
+            "mean_probability": 0.0694,
+            "win_rate": 0.0563
+          },
+          {
+            "from": 0.1,
+            "to": 0.2,
+            "drivers": 198,
+            "mean_probability": 0.1425,
+            "win_rate": 0.1364
+          },
+          {
+            "from": 0.2,
+            "to": 0.4,
+            "drivers": 172,
+            "mean_probability": 0.2848,
+            "win_rate": 0.2442
+          },
+          {
+            "from": 0.4,
+            "to": 0.6,
+            "drivers": 91,
+            "mean_probability": 0.476,
+            "win_rate": 0.6374
+          },
+          {
+            "from": 0.6,
+            "to": 0.8,
+            "drivers": 32,
+            "mean_probability": 0.6765,
+            "win_rate": 0.5312
+          },
+          {
+            "from": 0.8,
+            "to": 1.0,
+            "drivers": 3,
+            "mean_probability": 0.8435,
+            "win_rate": 1.0
+          }
+        ]
+      },
+      "settings_for_test": {
+        "places": 3,
+        "penalty": 100.0
+      },
+      "test": {
+        "settings_by_season": {
+          "2026": {
+            "places": 3,
+            "penalty": 100.0
+          }
+        },
+        "model": {
+          "races": 23,
+          "log_loss": 1.669,
+          "brier": 0.7689,
+          "top_pick": 0.3043,
+          "winner_probability": 0.2089,
+          "podium_brier": 0.076,
+          "podium_order_log_loss": 5.4036,
+          "position_mae": 3.4032,
+          "spearman": 0.6973,
+          "top3_overlap": 0.5652
+        },
+        "first_model": {
+          "races": 23,
+          "log_loss": 1.7553,
+          "brier": 0.7882,
+          "top_pick": 0.3478,
+          "winner_probability": 0.2059,
+          "podium_brier": 0.0812,
+          "podium_order_log_loss": 5.6922,
+          "position_mae": 3.5059,
+          "spearman": 0.6871,
+          "top3_overlap": 0.5362
+        },
+        "baseline": {
+          "races": 23,
+          "log_loss": 1.7421,
+          "brier": 0.8023,
+          "top_pick": 0.2609,
+          "winner_probability": 0.2062,
+          "podium_brier": 0.0828,
+          "podium_order_log_loss": 5.764,
+          "position_mae": 3.5375,
+          "spearman": 0.6846,
+          "top3_overlap": 0.5072
+        },
+        "model_minus": {
+          "first_model": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 23,
+              "mean_difference": -0.0863,
+              "bootstrap_95_interval": [
+                -0.2256,
+                0.0377
+              ],
+              "races_improved": 13
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 23,
+              "mean_difference": -0.2885,
+              "bootstrap_95_interval": [
+                -0.4605,
+                -0.1243
+              ],
+              "races_improved": 17
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 23,
+              "mean_difference": -0.0052,
+              "bootstrap_95_interval": [
+                -0.0086,
+                -0.002
+              ],
+              "races_improved": 16
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 23,
+              "mean_difference": -0.1028,
+              "bootstrap_95_interval": [
+                -0.2095,
+                -0.004
+              ],
+              "races_improved": 12
+            }
+          },
+          "baseline": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 23,
+              "mean_difference": -0.0731,
+              "bootstrap_95_interval": [
+                -0.2058,
+                0.0469
+              ],
+              "races_improved": 9
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 23,
+              "mean_difference": -0.3603,
+              "bootstrap_95_interval": [
+                -0.6273,
+                -0.1084
+              ],
+              "races_improved": 17
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 23,
+              "mean_difference": -0.0068,
+              "bootstrap_95_interval": [
+                -0.0129,
+                -0.0015
+              ],
+              "races_improved": 16
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 23,
+              "mean_difference": -0.1344,
+              "bootstrap_95_interval": [
+                -0.2451,
+                -0.0395
+              ],
+              "races_improved": 12
+            }
+          }
+        },
+        "log_loss_by_season": {
+          "2026": {
+            "model": 1.669,
+            "first_model": 1.7553,
+            "baseline": 1.7421
+          }
+        },
+        "log_loss_by_weekend_format": {
+          "standard": {
+            "races": 17,
+            "model": 1.6065,
+            "first_model": 1.6986,
+            "baseline": 1.6703
+          },
+          "sprint": {
+            "races": 6,
+            "model": 1.8461,
+            "first_model": 1.9159,
+            "baseline": 1.9455
+          }
+        },
+        "calibration": [
+          {
+            "from": 0.0,
+            "to": 0.01,
+            "drivers": 332,
+            "mean_probability": 0.0007,
+            "win_rate": 0.0
+          },
+          {
+            "from": 0.01,
+            "to": 0.05,
+            "drivers": 28,
+            "mean_probability": 0.0307,
+            "win_rate": 0.0
+          },
+          {
+            "from": 0.05,
+            "to": 0.1,
+            "drivers": 53,
+            "mean_probability": 0.0746,
+            "win_rate": 0.0566
+          },
+          {
+            "from": 0.1,
+            "to": 0.2,
+            "drivers": 61,
+            "mean_probability": 0.1469,
+            "win_rate": 0.1475
+          },
+          {
+            "from": 0.2,
+            "to": 0.4,
+            "drivers": 32,
+            "mean_probability": 0.2809,
+            "win_rate": 0.3438
+          }
+        ],
+        "races": [
+          {
+            "event_id": "2026-01",
+            "winner": "george-russell",
+            "model_probability": 0.1706,
+            "first_model_probability": 0.23,
+            "baseline_probability": 0.2778,
+            "favourite": "max-verstappen",
+            "favourite_probability": 0.2857
+          },
+          {
+            "event_id": "2026-02",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.1104,
+            "first_model_probability": 0.1092,
+            "baseline_probability": 0.1131,
+            "favourite": "george-russell",
+            "favourite_probability": 0.3506
+          },
+          {
+            "event_id": "2026-03",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.1963,
+            "first_model_probability": 0.2305,
+            "baseline_probability": 0.2053,
+            "favourite": "george-russell",
+            "favourite_probability": 0.3521
+          },
+          {
+            "event_id": "2026-04",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.1593,
+            "first_model_probability": 0.2004,
+            "baseline_probability": 0.1629,
+            "favourite": "lando-norris",
+            "favourite_probability": 0.1835
+          },
+          {
+            "event_id": "2026-05",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.2552,
+            "first_model_probability": 0.3526,
+            "baseline_probability": 0.3146,
+            "favourite": "george-russell",
+            "favourite_probability": 0.323
+          },
+          {
+            "event_id": "2026-06",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.3124,
+            "first_model_probability": 0.3689,
+            "baseline_probability": 0.2997,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.3124
+          },
+          {
+            "event_id": "2026-07",
+            "winner": "lewis-hamilton",
+            "model_probability": 0.0717,
+            "first_model_probability": 0.038,
+            "baseline_probability": 0.0807,
+            "favourite": "george-russell",
+            "favourite_probability": 0.2524
+          },
+          {
+            "event_id": "2026-08",
+            "winner": "george-russell",
+            "model_probability": 0.1792,
+            "first_model_probability": 0.2083,
+            "baseline_probability": 0.1878,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2923
+          },
+          {
+            "event_id": "2026-09",
+            "winner": "charles-leclerc",
+            "model_probability": 0.0751,
+            "first_model_probability": 0.0549,
+            "baseline_probability": 0.0509,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2917
+          },
+          {
+            "event_id": "2026-10",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.2593,
+            "first_model_probability": 0.2468,
+            "baseline_probability": 0.1811,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2593
+          },
+          {
+            "event_id": "2026-11",
+            "winner": "lando-norris",
+            "model_probability": 0.1086,
+            "first_model_probability": 0.062,
+            "baseline_probability": 0.0511,
+            "favourite": "lewis-hamilton",
+            "favourite_probability": 0.2539
+          },
+          {
+            "event_id": "2026-12",
+            "winner": "lando-norris",
+            "model_probability": 0.1484,
+            "first_model_probability": 0.1459,
+            "baseline_probability": 0.1491,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2322
+          },
+          {
+            "event_id": "2026-13",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.2248,
+            "first_model_probability": 0.2156,
+            "baseline_probability": 0.189,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2248
+          },
+          {
+            "event_id": "2026-14",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.3781,
+            "first_model_probability": 0.3633,
+            "baseline_probability": 0.3869,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.3781
+          },
+          {
+            "event_id": "2026-15",
+            "winner": "george-russell",
+            "model_probability": 0.2455,
+            "first_model_probability": 0.3068,
+            "baseline_probability": 0.3035,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2862
+          },
+          {
+            "event_id": "2026-16",
+            "winner": "max-verstappen",
+            "model_probability": 0.1978,
+            "first_model_probability": 0.1334,
+            "baseline_probability": 0.1704,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.3245
+          },
+          {
+            "event_id": "2026-17",
+            "winner": "max-verstappen",
+            "model_probability": 0.3092,
+            "first_model_probability": 0.1647,
+            "baseline_probability": 0.1939,
+            "favourite": "max-verstappen",
+            "favourite_probability": 0.3092
+          },
+          {
+            "event_id": "2026-18",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.2429,
+            "first_model_probability": 0.2737,
+            "baseline_probability": 0.3104,
+            "favourite": "max-verstappen",
+            "favourite_probability": 0.2828
+          },
+          {
+            "event_id": "2026-19",
+            "winner": "max-verstappen",
+            "model_probability": 0.2116,
+            "first_model_probability": 0.166,
+            "baseline_probability": 0.1675,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.2785
+          },
+          {
+            "event_id": "2026-20",
+            "winner": "lando-norris",
+            "model_probability": 0.0873,
+            "first_model_probability": 0.0957,
+            "baseline_probability": 0.093,
+            "favourite": "max-verstappen",
+            "favourite_probability": 0.315
+          },
+          {
+            "event_id": "2026-21",
+            "winner": "max-verstappen",
+            "model_probability": 0.1646,
+            "first_model_probability": 0.0755,
+            "baseline_probability": 0.0722,
+            "favourite": "george-russell",
+            "favourite_probability": 0.2774
+          },
+          {
+            "event_id": "2026-22",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.3909,
+            "first_model_probability": 0.4171,
+            "baseline_probability": 0.4691,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.3909
+          },
+          {
+            "event_id": "2026-23",
+            "winner": "max-verstappen",
+            "model_probability": 0.3054,
+            "first_model_probability": 0.2766,
+            "baseline_probability": 0.3128,
+            "favourite": "max-verstappen",
+            "favourite_probability": 0.3054
+          }
+        ]
+      }
+    },
+    "race": {
+      "features": [
+        "driver_pace",
+        "team_pace",
+        "driver_race_pace",
+        "team_race_pace",
+        "driver_race_pace_long",
+        "team_race_pace_long",
+        "driver_rating",
+        "team_rating",
+        "season_points",
+        "practice_before_race",
+        "best_before_race",
+        "last_before_race",
+        "qualifying_gap",
+        "scaled_qualifying_gap",
+        "log_grid",
+        "grid",
+        "pole"
+      ],
+      "first_model_features": [
+        "driver_form",
+        "team_form",
+        "driver_wins",
+        "team_wins",
+        "driver_pace",
+        "team_pace",
+        "practice_before_race",
+        "qualifying_gap",
+        "log_grid"
+      ],
+      "first_model_settings": {
+        "places": 3,
+        "penalty": 30.0
+      },
+      "baseline_features": [
+        "log_grid",
+        "pole"
+      ],
+      "development": {
+        "settings_by_season": {
+          "2018": {
+            "places": 3,
+            "penalty": 100.0
+          },
+          "2019": {
+            "places": 3,
+            "penalty": 100.0
+          },
+          "2020": {
+            "places": 3,
+            "penalty": 100.0
+          },
+          "2021": {
+            "places": 3,
+            "penalty": 100.0
+          },
+          "2022": {
+            "places": 3,
+            "penalty": 100.0
+          },
+          "2023": {
+            "places": 3,
+            "penalty": 100.0
+          },
+          "2024": {
+            "places": 3,
+            "penalty": 100.0
+          },
+          "2025": {
+            "places": 3,
+            "penalty": 100.0
+          }
+        },
+        "model": {
+          "races": 173,
+          "log_loss": 1.1876,
+          "brier": 0.5688,
+          "top_pick": 0.5491,
+          "winner_probability": 0.4214,
+          "podium_brier": 0.0663,
+          "podium_order_log_loss": 4.5956,
+          "position_mae": 3.3447,
+          "spearman": 0.6599,
+          "top3_overlap": 0.6724
+        },
+        "first_model": {
+          "races": 173,
+          "log_loss": 1.224,
+          "brier": 0.5837,
+          "top_pick": 0.5491,
+          "winner_probability": 0.4081,
+          "podium_brier": 0.0669,
+          "podium_order_log_loss": 4.6855,
+          "position_mae": 3.3594,
+          "spearman": 0.6564,
+          "top3_overlap": 0.6859
+        },
+        "baseline": {
+          "races": 173,
+          "log_loss": 1.5161,
+          "brier": 0.6636,
+          "top_pick": 0.5202,
+          "winner_probability": 0.3453,
+          "podium_brier": 0.0702,
+          "podium_order_log_loss": 5.1769,
+          "position_mae": 3.5236,
+          "spearman": 0.619,
+          "top3_overlap": 0.6917
+        },
+        "model_minus": {
+          "first_model": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 173,
+              "mean_difference": -0.0365,
+              "bootstrap_95_interval": [
+                -0.0731,
+                0.0001
+              ],
+              "races_improved": 104
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 173,
+              "mean_difference": -0.09,
+              "bootstrap_95_interval": [
+                -0.15,
+                -0.0295
+              ],
+              "races_improved": 111
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 173,
+              "mean_difference": -0.0006,
+              "bootstrap_95_interval": [
+                -0.0017,
+                0.0005
+              ],
+              "races_improved": 93
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 173,
+              "mean_difference": -0.0147,
+              "bootstrap_95_interval": [
+                -0.0472,
+                0.0182
+              ],
+              "races_improved": 71
+            }
+          },
+          "baseline": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 173,
+              "mean_difference": -0.3286,
+              "bootstrap_95_interval": [
+                -0.4697,
+                -0.1875
+              ],
+              "races_improved": 126
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 173,
+              "mean_difference": -0.5813,
+              "bootstrap_95_interval": [
+                -0.7779,
+                -0.3913
+              ],
+              "races_improved": 121
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 173,
+              "mean_difference": -0.0039,
+              "bootstrap_95_interval": [
+                -0.0068,
+                -0.0008
+              ],
+              "races_improved": 104
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 173,
+              "mean_difference": -0.1789,
+              "bootstrap_95_interval": [
+                -0.2831,
+                -0.0772
+              ],
+              "races_improved": 103
+            }
+          }
+        },
+        "log_loss_by_season": {
+          "2018": {
+            "model": 1.3049,
+            "first_model": 1.4111,
+            "baseline": 1.5844
+          },
+          "2019": {
+            "model": 1.2217,
+            "first_model": 1.2361,
+            "baseline": 1.3138
+          },
+          "2020": {
+            "model": 1.4114,
+            "first_model": 1.4343,
+            "baseline": 1.6932
+          },
+          "2021": {
+            "model": 1.4004,
+            "first_model": 1.3869,
+            "baseline": 1.6664
+          },
+          "2022": {
+            "model": 1.1998,
+            "first_model": 1.2565,
+            "baseline": 1.8158
+          },
+          "2023": {
+            "model": 0.4832,
+            "first_model": 0.5267,
+            "baseline": 1.4378
+          },
+          "2024": {
+            "model": 1.556,
+            "first_model": 1.5895,
+            "baseline": 1.5903
+          },
+          "2025": {
+            "model": 0.9675,
+            "first_model": 0.9955,
+            "baseline": 1.093
+          }
+        },
+        "log_loss_by_weekend_format": {
+          "standard": {
+            "races": 149,
+            "model": 1.1199,
+            "first_model": 1.158,
+            "baseline": 1.4221
+          },
+          "sprint": {
+            "races": 24,
+            "model": 1.6074,
+            "first_model": 1.6339,
+            "baseline": 2.0998
+          }
+        },
+        "calibration": [
+          {
+            "from": 0.0,
+            "to": 0.01,
+            "drivers": 2475,
+            "mean_probability": 0.0013,
+            "win_rate": 0.0012
+          },
+          {
+            "from": 0.01,
+            "to": 0.05,
+            "drivers": 396,
+            "mean_probability": 0.0252,
+            "win_rate": 0.0202
+          },
+          {
+            "from": 0.05,
+            "to": 0.1,
+            "drivers": 157,
+            "mean_probability": 0.0715,
+            "win_rate": 0.0446
+          },
+          {
+            "from": 0.1,
+            "to": 0.2,
+            "drivers": 139,
+            "mean_probability": 0.1448,
+            "win_rate": 0.1439
+          },
+          {
+            "from": 0.2,
+            "to": 0.4,
+            "drivers": 142,
+            "mean_probability": 0.2865,
+            "win_rate": 0.3239
+          },
+          {
+            "from": 0.4,
+            "to": 0.6,
+            "drivers": 78,
+            "mean_probability": 0.4952,
+            "win_rate": 0.5
+          },
+          {
+            "from": 0.6,
+            "to": 0.8,
+            "drivers": 54,
+            "mean_probability": 0.678,
+            "win_rate": 0.6852
+          },
+          {
+            "from": 0.8,
+            "to": 1.0,
+            "drivers": 15,
+            "mean_probability": 0.8381,
+            "win_rate": 0.8667
+          }
+        ],
+        "finishing_order": {
+          "model": {
+            "races": 173,
+            "position_mae": 3.3447,
+            "spearman": 0.6599,
+            "top3_overlap": 0.6724
+          },
+          "starting_grid": {
+            "races": 173,
+            "position_mae": 3.5236,
+            "spearman": 0.619,
+            "top3_overlap": 0.6917
+          },
+          "qualifying_order": {
+            "races": 173,
+            "position_mae": 3.4798,
+            "spearman": 0.6334,
+            "top3_overlap": 0.6763
+          },
+          "model_minus_grid": {
+            "metric": "position_mae",
+            "races": 173,
+            "mean_difference": -0.1789,
+            "bootstrap_95_interval": [
+              -0.2831,
+              -0.0772
+            ],
+            "races_improved": 103
+          },
+          "model_minus_qualifying": {
+            "metric": "position_mae",
+            "races": 173,
+            "mean_difference": -0.1351,
+            "bootstrap_95_interval": [
+              -0.2276,
+              -0.0465
+            ],
+            "races_improved": 103
+          }
+        },
+        "grid_slot_win_rates": {
+          "races": 173,
+          "log_loss": 1.5708,
+          "brier": 0.6632,
+          "top_pick": 0.5202,
+          "winner_probability": 0.3425
+        }
+      },
+      "settings_for_test": {
+        "places": 3,
+        "penalty": 100.0
+      },
+      "test": {
+        "settings_by_season": {
+          "2026": {
+            "places": 3,
+            "penalty": 100.0
+          }
+        },
+        "model": {
+          "races": 23,
+          "log_loss": 1.165,
+          "brier": 0.5509,
+          "top_pick": 0.6522,
+          "winner_probability": 0.3736,
+          "podium_brier": 0.0632,
+          "podium_order_log_loss": 4.6158,
+          "position_mae": 3.2134,
+          "spearman": 0.7152,
+          "top3_overlap": 0.6377
+        },
+        "first_model": {
+          "races": 23,
+          "log_loss": 1.1831,
+          "brier": 0.5581,
+          "top_pick": 0.5217,
+          "winner_probability": 0.3813,
+          "podium_brier": 0.0669,
+          "podium_order_log_loss": 4.8601,
+          "position_mae": 3.2846,
+          "spearman": 0.7058,
+          "top3_overlap": 0.6377
+        },
+        "baseline": {
+          "races": 23,
+          "log_loss": 1.3228,
+          "brier": 0.5499,
+          "top_pick": 0.6522,
+          "winner_probability": 0.4016,
+          "podium_brier": 0.0699,
+          "podium_order_log_loss": 5.3423,
+          "position_mae": 3.5296,
+          "spearman": 0.6516,
+          "top3_overlap": 0.5942
+        },
+        "model_minus": {
+          "first_model": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 23,
+              "mean_difference": -0.0181,
+              "bootstrap_95_interval": [
+                -0.1203,
+                0.0842
+              ],
+              "races_improved": 11
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 23,
+              "mean_difference": -0.2443,
+              "bootstrap_95_interval": [
+                -0.3525,
+                -0.1317
+              ],
+              "races_improved": 17
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 23,
+              "mean_difference": -0.0037,
+              "bootstrap_95_interval": [
+                -0.0057,
+                -0.0017
+              ],
+              "races_improved": 16
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 23,
+              "mean_difference": -0.0711,
+              "bootstrap_95_interval": [
+                -0.1502,
+                0.0198
+              ],
+              "races_improved": 17
+            }
+          },
+          "baseline": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 23,
+              "mean_difference": -0.1578,
+              "bootstrap_95_interval": [
+                -0.5313,
+                0.142
+              ],
+              "races_improved": 8
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 23,
+              "mean_difference": -0.7265,
+              "bootstrap_95_interval": [
+                -1.2624,
+                -0.2583
+              ],
+              "races_improved": 17
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 23,
+              "mean_difference": -0.0067,
+              "bootstrap_95_interval": [
+                -0.0139,
+                -0.0004
+              ],
+              "races_improved": 12
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 23,
+              "mean_difference": -0.3162,
+              "bootstrap_95_interval": [
+                -0.7036,
+                -0.0079
+              ],
+              "races_improved": 14
+            }
+          }
+        },
+        "log_loss_by_season": {
+          "2026": {
+            "model": 1.165,
+            "first_model": 1.1831,
+            "baseline": 1.3228
+          }
+        },
+        "log_loss_by_weekend_format": {
+          "standard": {
+            "races": 17,
+            "model": 1.1613,
+            "first_model": 1.1759,
+            "baseline": 1.478
+          },
+          "sprint": {
+            "races": 6,
+            "model": 1.1754,
+            "first_model": 1.2034,
+            "baseline": 0.8831
+          }
+        },
+        "calibration": [
+          {
+            "from": 0.0,
+            "to": 0.01,
+            "drivers": 340,
+            "mean_probability": 0.0006,
+            "win_rate": 0.0
+          },
+          {
+            "from": 0.01,
+            "to": 0.05,
+            "drivers": 63,
+            "mean_probability": 0.0287,
+            "win_rate": 0.0159
+          },
+          {
+            "from": 0.05,
+            "to": 0.1,
+            "drivers": 36,
+            "mean_probability": 0.0716,
+            "win_rate": 0.0
+          },
+          {
+            "from": 0.1,
+            "to": 0.2,
+            "drivers": 30,
+            "mean_probability": 0.1377,
+            "win_rate": 0.1
+          },
+          {
+            "from": 0.2,
+            "to": 0.4,
+            "drivers": 19,
+            "mean_probability": 0.2932,
+            "win_rate": 0.3158
+          },
+          {
+            "from": 0.4,
+            "to": 0.6,
+            "drivers": 17,
+            "mean_probability": 0.4762,
+            "win_rate": 0.7059
+          },
+          {
+            "from": 0.6,
+            "to": 0.8,
+            "drivers": 1,
+            "mean_probability": 0.6266,
+            "win_rate": 1.0
+          }
+        ],
+        "races": [
+          {
+            "event_id": "2026-01",
+            "winner": "george-russell",
+            "model_probability": 0.5432,
+            "first_model_probability": 0.6545,
+            "baseline_probability": 0.5261,
+            "favourite": "george-russell",
+            "favourite_probability": 0.5432
+          },
+          {
+            "event_id": "2026-02",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.3134,
+            "first_model_probability": 0.354,
+            "baseline_probability": 0.5261,
+            "favourite": "george-russell",
+            "favourite_probability": 0.3762
+          },
+          {
+            "event_id": "2026-03",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.4003,
+            "first_model_probability": 0.4949,
+            "baseline_probability": 0.5261,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.4003
+          },
+          {
+            "event_id": "2026-04",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.4042,
+            "first_model_probability": 0.5102,
+            "baseline_probability": 0.5261,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.4042
+          },
+          {
+            "event_id": "2026-05",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.2374,
+            "first_model_probability": 0.2513,
+            "baseline_probability": 0.2554,
+            "favourite": "george-russell",
+            "favourite_probability": 0.5209
+          },
+          {
+            "event_id": "2026-06",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.5093,
+            "first_model_probability": 0.6282,
+            "baseline_probability": 0.5261,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.5093
+          },
+          {
+            "event_id": "2026-07",
+            "winner": "lewis-hamilton",
+            "model_probability": 0.1508,
+            "first_model_probability": 0.0839,
+            "baseline_probability": 0.2554,
+            "favourite": "george-russell",
+            "favourite_probability": 0.5036
+          },
+          {
+            "event_id": "2026-08",
+            "winner": "george-russell",
+            "model_probability": 0.4381,
+            "first_model_probability": 0.523,
+            "baseline_probability": 0.5261,
+            "favourite": "george-russell",
+            "favourite_probability": 0.4381
+          },
+          {
+            "event_id": "2026-09",
+            "winner": "charles-leclerc",
+            "model_probability": 0.1246,
+            "first_model_probability": 0.0799,
+            "baseline_probability": 0.2554,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.5364
+          },
+          {
+            "event_id": "2026-10",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.5003,
+            "first_model_probability": 0.5347,
+            "baseline_probability": 0.5261,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.5003
+          },
+          {
+            "event_id": "2026-11",
+            "winner": "lando-norris",
+            "model_probability": 0.3455,
+            "first_model_probability": 0.2924,
+            "baseline_probability": 0.5261,
+            "favourite": "lando-norris",
+            "favourite_probability": 0.3455
+          },
+          {
+            "event_id": "2026-12",
+            "winner": "lando-norris",
+            "model_probability": 0.3861,
+            "first_model_probability": 0.4103,
+            "baseline_probability": 0.5261,
+            "favourite": "lando-norris",
+            "favourite_probability": 0.3861
+          },
+          {
+            "event_id": "2026-13",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.0176,
+            "first_model_probability": 0.0311,
+            "baseline_probability": 0.0008,
+            "favourite": "george-russell",
+            "favourite_probability": 0.4052
+          },
+          {
+            "event_id": "2026-14",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.3862,
+            "first_model_probability": 0.3428,
+            "baseline_probability": 0.2554,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.3862
+          },
+          {
+            "event_id": "2026-15",
+            "winner": "george-russell",
+            "model_probability": 0.6266,
+            "first_model_probability": 0.6817,
+            "baseline_probability": 0.5261,
+            "favourite": "george-russell",
+            "favourite_probability": 0.6266
+          },
+          {
+            "event_id": "2026-16",
+            "winner": "max-verstappen",
+            "model_probability": 0.5045,
+            "first_model_probability": 0.4304,
+            "baseline_probability": 0.5261,
+            "favourite": "max-verstappen",
+            "favourite_probability": 0.5045
+          },
+          {
+            "event_id": "2026-17",
+            "winner": "max-verstappen",
+            "model_probability": 0.5979,
+            "first_model_probability": 0.4919,
+            "baseline_probability": 0.5261,
+            "favourite": "max-verstappen",
+            "favourite_probability": 0.5979
+          },
+          {
+            "event_id": "2026-18",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.4825,
+            "first_model_probability": 0.5714,
+            "baseline_probability": 0.5261,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.4825
+          },
+          {
+            "event_id": "2026-19",
+            "winner": "max-verstappen",
+            "model_probability": 0.1214,
+            "first_model_probability": 0.0917,
+            "baseline_probability": 0.0245,
+            "favourite": "lewis-hamilton",
+            "favourite_probability": 0.3169
+          },
+          {
+            "event_id": "2026-20",
+            "winner": "lando-norris",
+            "model_probability": 0.4142,
+            "first_model_probability": 0.4117,
+            "baseline_probability": 0.5261,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.4537
+          },
+          {
+            "event_id": "2026-21",
+            "winner": "max-verstappen",
+            "model_probability": 0.4545,
+            "first_model_probability": 0.3696,
+            "baseline_probability": 0.5261,
+            "favourite": "max-verstappen",
+            "favourite_probability": 0.4545
+          },
+          {
+            "event_id": "2026-22",
+            "winner": "kimi-antonelli",
+            "model_probability": 0.4267,
+            "first_model_probability": 0.368,
+            "baseline_probability": 0.2554,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.4267
+          },
+          {
+            "event_id": "2026-23",
+            "winner": "max-verstappen",
+            "model_probability": 0.2086,
+            "first_model_probability": 0.1623,
+            "baseline_probability": 0.0434,
+            "favourite": "kimi-antonelli",
+            "favourite_probability": 0.37
+          }
+        ],
+        "finishing_order": {
+          "model": {
+            "races": 23,
+            "position_mae": 3.2134,
+            "spearman": 0.7152,
+            "top3_overlap": 0.6377
+          },
+          "starting_grid": {
+            "races": 23,
+            "position_mae": 3.5296,
+            "spearman": 0.6516,
+            "top3_overlap": 0.5942
+          },
+          "qualifying_order": {
+            "races": 23,
+            "position_mae": 3.3557,
+            "spearman": 0.6983,
+            "top3_overlap": 0.5652
+          },
+          "model_minus_grid": {
+            "metric": "position_mae",
+            "races": 23,
+            "mean_difference": -0.3162,
+            "bootstrap_95_interval": [
+              -0.7036,
+              -0.0079
+            ],
+            "races_improved": 14
+          },
+          "model_minus_qualifying": {
+            "metric": "position_mae",
+            "races": 23,
+            "mean_difference": -0.1423,
+            "bootstrap_95_interval": [
+              -0.3992,
+              0.0751
+            ],
+            "races_improved": 13
+          }
+        },
+        "grid_slot_win_rates": {
+          "races": 23,
+          "log_loss": 1.4737,
+          "brier": 0.5545,
+          "top_pick": 0.6522,
+          "winner_probability": 0.3975
+        }
+      }
+    }
+  },
+  "feature_groups": [
+    {
+      "added": "starting grid",
+      "inputs": [
+        "log_grid",
+        "grid",
+        "pole"
+      ],
+      "log_loss": 1.5221,
+      "position_mae": 3.5236
+    },
+    {
+      "added": "qualifying gaps",
+      "inputs": [
+        "qualifying_gap",
+        "scaled_qualifying_gap"
+      ],
+      "log_loss": 1.4508,
+      "position_mae": 3.5228,
+      "change": {
+        "metric": "log_loss",
+        "races": 173,
+        "mean_difference": -0.0712,
+        "bootstrap_95_interval": [
+          -0.1336,
+          -0.0168
+        ],
+        "races_improved": 84
+      }
+    },
+    {
+      "added": "qualifying pace in earlier races",
+      "inputs": [
+        "driver_pace",
+        "team_pace"
+      ],
+      "log_loss": 1.3217,
+      "position_mae": 3.4261,
+      "change": {
+        "metric": "log_loss",
+        "races": 173,
+        "mean_difference": -0.1292,
+        "bootstrap_95_interval": [
+          -0.1946,
+          -0.0676
+        ],
+        "races_improved": 105
+      }
+    },
+    {
+      "added": "race pace in earlier races",
+      "inputs": [
+        "driver_race_pace",
+        "team_race_pace",
+        "driver_race_pace_long",
+        "team_race_pace_long"
+      ],
+      "log_loss": 1.2467,
+      "position_mae": 3.3633,
+      "change": {
+        "metric": "log_loss",
+        "races": 173,
+        "mean_difference": -0.075,
+        "bootstrap_95_interval": [
+          -0.1178,
+          -0.0285
+        ],
+        "races_improved": 125
+      }
+    },
+    {
+      "added": "ratings and points",
+      "inputs": [
+        "driver_rating",
+        "team_rating",
+        "season_points"
+      ],
+      "log_loss": 1.1932,
+      "position_mae": 3.3395,
+      "change": {
+        "metric": "log_loss",
+        "races": 173,
+        "mean_difference": -0.0535,
+        "bootstrap_95_interval": [
+          -0.0829,
+          -0.0233
+        ],
+        "races_improved": 110
+      }
+    },
+    {
+      "added": "practice",
+      "inputs": [
+        "practice_before_race",
+        "best_before_race",
+        "last_before_race"
+      ],
+      "log_loss": 1.1876,
+      "position_mae": 3.3447,
+      "change": {
+        "metric": "log_loss",
+        "races": 173,
+        "mean_difference": -0.0057,
+        "bootstrap_95_interval": [
+          -0.0373,
+          0.026
+        ],
+        "races_improved": 96
+      }
+    }
+  ],
+  "excluded_events": [],
+  "limitations": [
+    "Inputs were designed on development seasons, so those scores are optimistic.",
+    "An input was removed after the model had been scored on 2026, so 2026 is not a clean test.",
+    "Classifications are today's and can include corrections made after the next race.",
+    "Rosters before qualifying are taken from the later starting grid.",
+    "The bootstrap treats races as independent; form carries over between races.",
+    "No weather, tyre, upgrade, injury or team-order information."
+  ]
+}

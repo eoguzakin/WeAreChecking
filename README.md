@@ -2,13 +2,13 @@
 
 **First draft · Under active development · v0.1.0**
 
-F1 weekend forecasting with traceable data, sequential session updates and reproducible evaluation. This is a working research prototype. Its predictions are experimental. The first trained model has **not beaten qualifying order on held-out position error**, and the win probability model was **not clearly better than the starting grid** on its 2026 test season.
+F1 weekend forecasting with traceable data, sequential session updates and reproducible evaluation. This is a working research prototype. Its predictions are experimental. The first trained model has **not beaten qualifying order on held-out position error**, and the win probability model has **not yet been shown to beat the starting grid** on a season it had never seen.
 
 ## What works today
 
 | Component | First-draft behavior |
 | --- | --- |
-| Data ingestion | FastF1 calendar, OpenF1 laps/participants/weather/stints, Jolpica classifications and paginated season history, F1DB releases with official starting grids |
+| Data ingestion | FastF1 calendar, OpenF1 laps/participants/weather/stints, Jolpica classifications and paginated season history, F1DB releases with official starting grids, every race lap time since 2008 |
 | Reproducibility | Immutable snapshots, raw responses, checksums, source URLs and observation timestamps |
 | Weekend forecasts | Rankings for remaining FP, qualifying, sprint qualifying, sprint and Grand Prix sessions |
 | Session updates | Rerun with a later cutoff; completed sessions update remaining predictions and produce a new saved report |
@@ -42,16 +42,16 @@ On macOS/Linux, create a Python 3.13 environment, install with `python -m pip in
 & $wacPython -m wearechecking winner --year 2026 --round 23 --before race
 ```
 
-This prints and saves win and podium chances for every driver. The first run downloads one F1DB release (about 5 MB). Use `--before qualifying` or `--before weekend` for an earlier cutoff, and `--evaluate` to compare with the official result.
+This prints and saves win and podium chances for every driver. The first run downloads two data sets (about 15 MB). Use `--before qualifying` or `--before weekend` for an earlier cutoff, and `--evaluate` to compare with the official result.
 
-The model learned from 2010 to 2025. Its test on 2026 was planned and committed before any 2026 result was scored:
+The model uses qualifying pace, race pace, ratings and points from earlier races, plus this weekend's practice, qualifying and starting grid. About 60 inputs were tried and 17 are used before the race.
 
-| Winner log loss before the race (lower is better) | Races | Model | Grid-only model | Difference (95% interval) |
+| Winner log loss before the race (lower is better) | Races | This model | First model | Grid-only model |
 | --- | ---: | ---: | ---: | ---: |
-| 2018 to 2025, used while designing the model | 173 | 1.228 | 1.516 | −0.288 (−0.422 to −0.154) |
-| 2026, first use | 23 | 1.183 | 1.323 | −0.140 (−0.561 to +0.198) |
+| 2018 to 2025, used while designing both models | 173 | 1.188 | 1.224 | 1.516 |
+| 2026, version tested under a protocol written beforehand | 23 | 1.336 | 1.183 | 1.323 |
 
-The 2026 interval includes zero and one race, Monza, makes the whole difference. The driver on pole won 15 of the 23 races and the model's favourite won 12. So the model is not shown to beat the starting grid. [Method, protocol and all results](docs/WIN_PROBABILITY.md).
+The 2026 test did not confirm the gain. It exposed a faulty input, the sprint result, which is now removed. The current model scores 1.165 on 2026, but that is not a test, because the 2026 results led to the change. The next clean test is the 2027 season. [Method, protocol and all results](docs/WIN_PROBABILITY.md).
 
 ## Train and benchmark
 
@@ -110,6 +110,6 @@ For a sprint weekend, download that weekend and supply its own entry file. The s
 
 Notebook execution requires the Bahrain snapshot and 2022–2025 history. CI runs offline regression tests and notebook structure checks. Data, environments, caches and trained model binaries are excluded from Git.
 
-Sources: [OpenF1](https://openf1.org/docs) · [Jolpica](https://github.com/jolpica/jolpica-f1/blob/main/docs/README.md) · [FastF1](https://docs.fastf1.dev/) · [F1DB](https://github.com/f1db/f1db) (CC BY 4.0) · [scikit-learn](https://scikit-learn.org/stable/).
+Sources: [OpenF1](https://openf1.org/docs) · [Jolpica](https://github.com/jolpica/jolpica-f1/blob/main/docs/README.md) · [FastF1](https://docs.fastf1.dev/) · [F1DB](https://github.com/f1db/f1db) (CC BY 4.0) · [RaceData by TracingInsights](https://github.com/TracingInsights/RaceData) (CC BY-NC-SA 4.0, no commercial use) · [scikit-learn](https://scikit-learn.org/stable/).
 
 This independent project is not affiliated with Formula 1, the FIA or any team. Source data remain subject to their providers' terms.

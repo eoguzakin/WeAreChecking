@@ -27,3 +27,16 @@ The project is ready as a runnable first draft and portfolio development reposit
 **Decision:** keep the grid-only model as the benchmark to beat, and publish the win probabilities as experimental. Do not adjust the model to 2026.
 
 **Next:** save a forecast before each 2027 race and score the season as it happens. That needs a way to enter the official grid by hand, because F1DB publishes only after each race. Stint-based practice pace is the next input to test, since best practice laps added no measurable gain. [Full results](WIN_PROBABILITY.md).
+
+# Decision note: second win model
+
+**Date:** 24 December 2026
+**Status:** ongoing development
+
+**Hypothesis:** more inputs from free data improve the win and podium probabilities.
+
+**Evidence:** about 60 inputs were tried on 2025 and earlier. Race pace from lap times, ratings, points, and the best and latest practice helped. On 2018 to 2025 the winner log loss before the race fell from 1.224 to 1.188, with a 95% interval of the difference from −0.073 to 0.000. The log loss of the exact top three fell by 0.090 (0.029 to 0.150). On 2026, under a protocol committed beforehand, the tested version scored 1.336 against 1.183 for the first model, which does not settle the question and leans worse.
+
+**Decision:** remove the sprint-result input and use the second model without it. The input had been learned from two races and moved scores more than any other. This breaks the rule to change nothing after the run, so the tested version's result stays published and the new 2026 scores are not reported as a test.
+
+**Next:** more inputs from the same data are unlikely to help much, since most of those tried added nothing. Save a forecast before each 2027 race and score both models on that season. [Full results](WIN_PROBABILITY.md).

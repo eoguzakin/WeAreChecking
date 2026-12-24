@@ -19,11 +19,13 @@
 - Win and podium probabilities before the weekend, before qualifying and before the race, in one command.
 - Season-by-season backtest, and one 2026 test under a protocol committed beforehand.
 
-The 2026 test did not settle whether the model beats the starting grid. See [method and results](WIN_PROBABILITY.md).
+- A second model with race pace from lap times, ratings, points and more practice inputs, compared with the first one on the same races.
+
+The 2026 tests did not settle whether either model beats the starting grid. See [method and results](WIN_PROBABILITY.md).
 
 ## Current planning cycle
 
-See the [race-winner development notes](RACE_WINNER_DEVELOPMENT.md) for the next build: source inventory, clean-stint pace, forecast cutoffs and evaluation. Start with the Bahrain replay and keep sparse data where it is available. For the win probabilities, the next steps are a grid entered by hand for races still to come, forecasts saved before each 2027 race, and stint-based practice pace as an input.
+See the [race-winner development notes](RACE_WINNER_DEVELOPMENT.md) for the next build: source inventory, clean-stint pace, forecast cutoffs and evaluation. Start with the Bahrain replay and keep sparse data where it is available. For the win probabilities, the next steps are a grid entered by hand for races still to come and forecasts saved before each 2027 race. Stint-based practice pace was tried as an input and added no measurable gain.
 
 ## Next — improve the information boundary
 

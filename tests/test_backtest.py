@@ -68,7 +68,6 @@ def test_development_run_never_reads_the_test_season(short_protocol, tmp_path, m
     def spy(data):
         seen.extend(data[name].event_id.max() for name in ("events", "grid", "qualifying", "practice", "results",
                                                            "race_pace"))
-        assert data["sprints"].event_id.max() == "2015-04"
         return build_features(data)
     monkeypatch.setattr(backtest, "build_features", spy)
     folder, report = backtest.win_benchmark(*save_both(tmp_path / "a", release_tables()), 2016,
@@ -86,7 +85,8 @@ def published(name):
 
 
 def test_forecasts_use_the_settings_that_were_tested():
-    report = published("win_probability_2_2026.json")
+    report = published("win_probability_2.json")
+    assert report["protocol"]["clean_test"] is False
     assert report["protocol"]["test_season"] == SELECTED_THROUGH + 1
     assert report["source"]["sha256"] == f1db.KNOWN_SHA256[report["source"]["version"]]
     assert report["laps_source"]["sha256"] == racelaps.KNOWN_SHA256[report["laps_source"]["version"]]
@@ -95,7 +95,7 @@ def test_forecasts_use_the_settings_that_were_tested():
 
 
 def test_first_model_stays_as_it_was_published():
-    first, second = published("win_probability_2026.json"), published("win_probability_2_2026.json")
+    first, second = published("win_probability_2026.json"), published("win_probability_2.json")
     assert {name: stage["features"] for name, stage in first["stages"].items()} == FIRST_FEATURES
     assert {name: Settings(**stage["settings_for_test"]) for name, stage in first["stages"].items()} == FIRST_SELECTED
     for name, stage in first["stages"].items():  # The new code gives the first model the same 2026 scores.

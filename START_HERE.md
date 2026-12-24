@@ -77,18 +77,19 @@ For the supplied Austrian sprint example:
 & $wacPython -m wearechecking winner --year 2026 --round 23 --before race --evaluate
 ```
 
-This needs no history download from step 3. The first run saves one F1DB release under `data/f1db/`. Open the printed folder's forecast.html to see win and podium chances for every driver.
+This needs no history download from step 3. The first run saves one F1DB release under `data/f1db/` and the race lap times under `data/racelaps/`. Open the printed folder's forecast.html to see win and podium chances for every driver.
 
 `--before` sets what the model may use: `weekend` (earlier races only), `qualifying` (plus practice) or `race` (plus qualifying and the official starting grid). Only earlier seasons train the model, so any race from 2011 works.
 
-For a race that is still to come, download an F1DB release that lists it and use `--before weekend`:
+For a race that is still to come, download an F1DB release that lists it and the latest lap times, then use `--before weekend`:
 
 ```powershell
 & $wacPython -m wearechecking f1db --version 2027.0.0-alpha1
+& $wacPython -m wearechecking racelaps --revision main
 & $wacPython -m wearechecking winner --year 2027 --round 1 --before weekend
 ```
 
-The `winner` command uses the release you downloaded last. To choose another, pass its folder with `--archive`. `win-benchmark` repeats the published test on release 2026.23.0 in under a minute. [Results and limits](docs/WIN_PROBABILITY.md).
+The `winner` command uses the data you downloaded last. To choose another version, pass its folder with `--archive` (F1DB) or `--laps` (lap times). `win-benchmark` repeats the published comparison on the two published versions in under a minute. [Results and limits](docs/WIN_PROBABILITY.md).
 
 ## 6. Check and explore
 
@@ -99,4 +100,4 @@ The `winner` command uses the release you downloaded last. To choose another, pa
 
 Executed notebook copies and HTML previews go to reports/executed/. Source notebooks stay output-free so personal paths and downloaded data do not enter Git.
 
-Useful reading order: history.py → modeling.py → events.py → weekend.py, then f1db.py → winner.py → backtest.py. Change one idea at a time, record the hypothesis, and compare against the existing baseline. The 2025 and 2026 seasons have already been used as tests; use later races for the next model-selection decision.
+Useful reading order: history.py → modeling.py → events.py → weekend.py, then f1db.py → racelaps.py → winner.py → backtest.py. Change one idea at a time, record the hypothesis, and compare against the existing baseline. The 2025 and 2026 seasons have already been used as tests; use later races for the next model-selection decision.

@@ -103,12 +103,14 @@ def _win_probability(args, root):
     if args.command == "win-benchmark":
         from .backtest import win_benchmark
         folder, report = win_benchmark(archive, laps, args.test_year, args.development_only, root)
+        label = "test" if report["protocol"]["clean_test"] else "seen before"
         for before, stage in report["stages"].items():
             for split in ("development", "test"):
                 if split in stage:
                     part = stage[split]
                     low, high = part["model_minus"]["first_model"]["log_loss"]["bootstrap_95_interval"]
-                    print(f'before {before:10} {split:11} {part["model"]["races"]:3} races  winner log loss '
+                    print(f'before {before:10} {split if split != "test" else label:11} '
+                          f'{part["model"]["races"]:3} races  winner log loss '
                           f'{part["model"]["log_loss"]:.3f}, first model {part["first_model"]["log_loss"]:.3f}, '
                           f'baseline {part["baseline"]["log_loss"]:.3f}. '
                           f'Model minus first model, 95% interval {low:+.3f} to {high:+.3f}')
