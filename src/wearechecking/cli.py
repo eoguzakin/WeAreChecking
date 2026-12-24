@@ -13,6 +13,7 @@ import pandas as pd
 from .contracts import DataContractError
 from .paths import prepare_dirs
 from .data import fetch_weekend, latest_snapshot, get_weekend
+from .f1db import DEFAULT_VERSION
 
 
 def _weekend_options(entry):
@@ -53,7 +54,58 @@ def _parser():
     entry.add_argument("--model", type=Path, required=True,
                        help="Folder from a local benchmark run. Never load untrusted joblib files.")
     entry.add_argument("--history", type=Path)
+    entry = sub.add_parser("f1db", help="Download one F1DB release (official grids and results since 1950).")
+    entry.add_argument("--version", default=DEFAULT_VERSION)
+    entry = sub.add_parser("winner", help="Win and podium probabilities for one Grand Prix.")
+    _weekend_options(entry)
+    entry.set_defaults(year=2026)
+    entry.add_argument("--before", choices=["weekend", "qualifying", "race"], default="race",
+                       help="Use only what was known before this point of the weekend.")
+    entry.add_argument("--archive", type=Path, help="F1DB folder. Default: the latest downloaded one.")
+    entry.add_argument("--evaluate", action="store_true", help="Compare the saved forecast with the official result.")
+    entry = sub.add_parser("win-benchmark", help="Test win probabilities on seasons the model has not seen.")
+    entry.add_argument("--archive", type=Path)
+    entry.add_argument("--test-year", type=int, default=2026)
+    entry.add_argument("--development-only", action="store_true", help="Do not read the test season.")
     return parser
+
+
+def _win_probability(args, root):
+    from .f1db import fetch_archive, latest_archive, load_archive
+    if args.command == "f1db":
+        print(fetch_archive(args.version, root))
+        return
+    try:
+        archive = args.archive or latest_archive(root)
+    except FileNotFoundError:
+        print(f"Downloading F1DB {DEFAULT_VERSION}", flush=True)
+        archive = fetch_archive(root=root)
+    if args.command == "win-benchmark":
+        from .backtest import win_benchmark
+        folder, report = win_benchmark(archive, args.test_year, args.development_only, root)
+        for before, stage in report["stages"].items():
+            for split in ("development", "test"):
+                if split in stage:
+                    part = stage[split]
+                    low, high = part["log_loss_difference"]["bootstrap_95_interval"]
+                    print(f'before {before:10} {split:11} {part["model"]["races"]:3} races  '
+                          f'winner log loss {part["model"]["log_loss"]:.3f}, baseline {part["baseline"]["log_loss"]:.3f}, '
+                          f'95% interval of the difference {low:+.3f} to {high:+.3f}')
+        print(f"Saved benchmark: {folder}")
+        return
+    from .winner import evaluate_forecast, forecast_race, percent, save_forecast
+    data = load_archive(archive)
+    report = forecast_race(data, args.year, args.round_number, args.before)
+    folder = save_forecast(report, root)
+    table = pd.DataFrame(report["ranking"])
+    table["win"], table["podium"] = table.win_probability.map(percent), table.podium_probability.map(percent)
+    print(f'{report["event_name"]}, {report["race_date"]}. {report["mode"].capitalize()}, '
+          f'using what was known before the {args.before}.')
+    print(table[["predicted_position", "driver", "team", "win", "podium"]]
+          .rename(columns={"predicted_position": "#"}).to_string(index=False))
+    print(f"Saved JSON and HTML: {folder}")
+    if args.evaluate:
+        print(json.dumps(evaluate_forecast(folder, data), indent=2, ensure_ascii=False))
 
 
 def _run(args, root):
@@ -63,6 +115,9 @@ def _run(args, root):
         for name in ("wearechecking", "fastf1", "pandas", "scikit-learn", "pyarrow", "ipykernel"):
             print(f"{name}: {version(name)}")
         print("Environment ready. Status: under active development.")
+        return
+    if args.command in ("f1db", "winner", "win-benchmark"):
+        _win_probability(args, root)
         return
     if args.command in ("history", "benchmark", "forecast", "race"):
         from .history import fetch_history, latest_history, load_history
