@@ -10,7 +10,7 @@ The first run downloads the data (about 15 MB). Each run saves a new JSON and HT
 
 This page describes the second model. The first one and its results are in [the first win model](WIN_PROBABILITY_1.md). The code keeps it to compare with.
 
-**In short:** on 2018 to 2025 the second model is slightly better than the first one, most clearly for the podium. Its 2026 test did not confirm this for the winner before the race. That test exposed a faulty input, which is now removed, so the current version still needs a clean test. The next one is the 2027 season.
+**In short:** on 2018 to 2025 the second model gives slightly better percentages than the first one, most clearly for the exact top three in order. Its favourite before the race does not win more often. The 2026 test did not confirm the gain for the winner before the race. That test exposed a faulty input, which is now removed, so the current version still needs a clean test. The next one is the 2027 season.
 
 ## What the model uses
 
@@ -51,6 +51,8 @@ About 60 inputs and variants were tried on 2014 to 2025, one at a time and toget
 
 - Many overlapping inputs with a strong penalty did better than a few picked by hand. When the inputs were picked by an automatic rule on earlier seasons only, the winner log loss got worse by 0.019.
 - **No measurable gain when added to the first model:** long-run practice pace corrected for tyre compound and age, best sectors, top speed, wet qualifying, pit stop times, car failures and crashes, laps led, first-lap gains, places gained, fastest laps, experience, practice mileage, the driver's record at the circuit, street circuits, and how much the grid has mattered at each circuit.
+- **No clear gain when added to the second model either:** 23 left-out inputs, one at a time, on the 252 races of 2014 to 2025. No 95% interval was below zero, for the winner or for the exact top three.
+- The model's own inputs overlap. Leaving out one group cost little, except for the starting grid (winner log loss 0.075 worse) and, for the exact top three, race pace (0.046 worse).
 - Boosted trees on top of the model made the winner log loss worse by 0.04 to 0.09.
 
 ## Results on 2018 to 2025
@@ -72,6 +74,8 @@ For the winner, every interval against the first model reaches zero. For the exa
 | Before the weekend | 5.263 | 5.405 | −0.142 (−0.229 to −0.052) |
 | Before qualifying | 5.182 | 5.286 | −0.104 (−0.188 to −0.019) |
 | Before the race | 4.596 | 4.686 | −0.090 (−0.150 to −0.029) |
+
+Two other measures before the race did not clearly change. The favourite won 95 of the 173 races with both models, and the driver on pole won 90. The podium Brier score changed by −0.0006 (−0.0017 to 0.0005).
 
 What each group of inputs adds before the race, in this order:
 
