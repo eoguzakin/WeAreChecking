@@ -34,7 +34,9 @@ def test_release_keeps_its_source_and_detects_edits(serve, tmp_path):
     manifest = json.loads((folder / "manifest.json").read_text())
     assert requested == ["https://github.com/f1db/f1db/releases/download/v2016.5.0/f1db-csv.zip"]
     assert manifest["version"] == "2016.5.0" and "CC BY 4.0" in manifest["attribution"]
-    assert f1db.latest_archive(tmp_path) == folder
+    assert f1db.latest_archive(tmp_path) == f1db.latest_archive(tmp_path, "2016.5.0") == folder
+    with pytest.raises(FileNotFoundError):
+        f1db.latest_archive(tmp_path, "2016.6.0")
     archive, _ = f1db.open_archive(folder)
     archive.write_bytes(archive.read_bytes() + b"x")
     with pytest.raises(DataContractError, match="changed"):

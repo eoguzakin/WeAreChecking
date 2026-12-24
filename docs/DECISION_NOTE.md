@@ -14,3 +14,16 @@ The weekend engine demonstrates sequential updates for remaining sessions. Its f
 The next justified investment is better pre-race information: penalty-aware grid positions, clean session-specific pace features, forecast weather and circuit characteristics. We also need verified entry availability, event correction handling and a new untouched holdout before making stronger accuracy claims.
 
 The project is ready as a runnable first draft and portfolio development repository. It is not ready to claim production reliability, live forecasting or superior predictive performance.
+
+# Decision note: win probabilities
+
+**Date:** 24 December 2026
+**Status:** ongoing development
+
+**Hypothesis:** the official starting grid plus driver and team form gives better winner probabilities than the grid alone.
+
+**Evidence:** on 2018 to 2025, which also shaped the model, winner log loss before the race was 1.228 against 1.516 for a grid-only model. On 2026, scored once under a protocol committed beforehand, it was 1.183 against 1.323. The 95% interval of the 2026 difference runs from −0.561 to +0.198, and without the Monza race the model is slightly worse. Before qualifying and before the weekend, it did not clearly beat simple form models in either period.
+
+**Decision:** keep the grid-only model as the benchmark to beat, and publish the win probabilities as experimental. Do not adjust the model to 2026.
+
+**Next:** save a forecast before each 2027 race and score the season as it happens. That needs a way to enter the official grid by hand, because F1DB publishes only after each race. Stint-based practice pace is the next input to test, since best practice laps added no measurable gain. [Full results](WIN_PROBABILITY.md).

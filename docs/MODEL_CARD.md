@@ -2,6 +2,8 @@
 
 **v0.1 — under active development. Evaluation run: 5 November 2026.**
 
+This card covers the v0.1 ranking model. Win and podium probabilities have [their own card](WIN_PROBABILITY.md).
+
 ## Intended use and decision
 
 A reproducible research baseline for reconstructing a post-qualifying Grand Prix ranking. It is not a production forecast, a calibrated probability model or a recommendation system.

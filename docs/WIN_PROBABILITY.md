@@ -48,4 +48,57 @@ This section was committed before the 2026 run, so the Git history shows the ord
 
 ## Results
 
-Not run yet.
+Run once, on 24 December 2026, with the code and protocol of commit `9b1d13d`. The [full report](evaluation/win_probability_2026.json) has every number below and a list of all 2026 races.
+
+**By the rule above, 2026 does not settle whether the model beats the starting grid.** Its winner log loss was lower on average, but the interval includes zero.
+
+| Winner log loss before the race (lower is better) | Races | Model | Grid-only model | Difference (95% interval) |
+| --- | ---: | ---: | ---: | ---: |
+| 2018 to 2025, used while designing the model | 173 | 1.228 | 1.516 | −0.288 (−0.422 to −0.154) |
+| **2026, first use** | 23 | 1.183 | 1.323 | −0.140 (−0.561 to +0.198) |
+
+In plain terms, the driver who won in 2026 typically had a 31% chance from the model and 27% from the grid-only model (geometric means).
+
+Three things weaken the 2026 result:
+
+- **One race makes the difference.** At Monza, Kimi Antonelli won from 19th on the grid. The model gave him 3.1%, the grid-only model 0.1%. Without Monza the model is 0.02 worse. This check was made after the run.
+- The model was better in 10 of the 23 races, against 122 of 173 in the earlier seasons.
+- The driver on pole won 15 of the 23 races. The model's favourite won 12.
+
+### Other comparisons for 2026
+
+| | Model | Reference | Difference (95% interval) |
+| --- | ---: | ---: | ---: |
+| Position error before the race, against grid order | 3.285 | 3.530 | −0.245 (−0.625 to +0.067) |
+| Position error before the race, against qualifying order | 3.285 | 3.356 | −0.071 (−0.320 to +0.142) |
+| Podium Brier score before the race, against the grid-only model | 0.0669 | 0.0699 | −0.0030 (−0.0100 to +0.0035) |
+| Winner log loss before qualifying, against form and practice only | 1.755 | 1.742 | +0.013 (−0.066 to +0.105) |
+| Winner log loss before the weekend, against form only | 1.896 | 1.884 | +0.012 (−0.081 to +0.114) |
+
+Every interval includes zero. Before qualifying and before the weekend, the model did not clearly beat the simple form models on 2018 to 2025 either.
+
+### What the 2018 to 2025 races show
+
+These races shaped the model, so treat the numbers as optimistic.
+
+- Position error was 3.378, against 3.524 for grid order (difference −0.145, interval −0.248 to −0.049) and 3.480 for qualifying order (−0.101, −0.191 to −0.013).
+- Adding inputs one group at a time, winner log loss fell from 1.538 with the grid slot to 1.489 with qualifying gaps, 1.234 with driver and team form, and 1.224 with practice. Only the step for driver and team form has an interval that excludes zero.
+- Best practice laps added no measurable gain. Long-run pace from stints is not tested here.
+- The probabilities were close to what happened: drivers given 20 to 40% won 35% of the time, and drivers given 60 to 80% won 66%.
+
+## Limits
+
+- 2026 is now used. The next unseen races are those of 2027.
+- F1DB publishes a release after each race. Before a race that is still to come, only `--before weekend` works. There is no way yet to enter a grid by hand.
+- F1DB does not record when a result was published. The model reads only tables that exist before the start, but as they are listed now, so later corrections can be included.
+- For past races, the entry list before qualifying is taken from the starting grid, so late driver changes are known too early.
+- Weather, tyres, fuel, upgrades, injuries, reliability and team orders are not modelled.
+- The interval treats races as independent. Form carries over from race to race, so the real uncertainty is somewhat larger.
+
+## Reproduce
+
+```powershell
+& $wacPython -m wearechecking win-benchmark
+```
+
+This uses F1DB release 2026.23.0 and downloads it if needed. It takes under a minute and saves `benchmark.json` and `predictions.csv` under `reports/win-benchmarks/`. A rerun gave exactly the published report. With `--development-only` it stops at 2025 and does not use 2026.

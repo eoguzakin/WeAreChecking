@@ -61,12 +61,12 @@ def open_archive(folder):
     return target, manifest
 
 
-def latest_archive(root=None):
-    """Most recently downloaded release."""
+def latest_archive(root=None, version=None):
+    """Most recent download, of any release or of the given one."""
     found = []
     for file in (prepare_dirs(root) / "data/f1db").glob("*/manifest.json"):
         manifest = json.loads(file.read_text(encoding="utf-8"))
-        if manifest.get("status") == "complete":
+        if manifest.get("status") == "complete" and version in (None, manifest["version"]):
             found.append((manifest["observed_at"], file.parent))
     if not found:
         raise FileNotFoundError("No F1DB archive found. Run: python -m wearechecking f1db")

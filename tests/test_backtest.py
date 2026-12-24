@@ -1,5 +1,6 @@
-"""The test season must stay out of every choice. Invented races only."""
+"""The test season must stay out of every choice. Invented races, except for the published result."""
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -8,7 +9,7 @@ import pytest
 from f1db_sample import as_zip, release_tables
 from wearechecking import backtest, f1db
 from wearechecking.contracts import DataContractError
-from wearechecking.winner import Settings, add_outcomes, build_features
+from wearechecking.winner import FEATURES, SELECTED, SELECTED_THROUGH, Settings, add_outcomes, build_features
 
 
 def save(folder, tables):
@@ -81,6 +82,15 @@ def test_development_run_never_reads_the_test_season(short_protocol, tmp_path, m
     assert all("test" not in stage for stage in report["stages"].values())
     saved = pd.read_csv(folder / "predictions.csv")
     assert set(saved.season) == {2014, 2015} and set(saved.split) == {"development"}
+
+
+def test_forecasts_use_the_settings_that_were_tested():
+    file = Path(__file__).parents[1] / "docs/evaluation/win_probability_2026.json"
+    published = json.loads(file.read_text(encoding="utf-8"))
+    assert published["protocol"]["test_season"] == SELECTED_THROUGH + 1
+    assert published["source"]["sha256"] == f1db.KNOWN_SHA256[published["source"]["version"]]
+    assert {name: stage["features"] for name, stage in published["stages"].items()} == FEATURES
+    assert {name: Settings(**stage["settings_for_test"]) for name, stage in published["stages"].items()} == SELECTED
 
 
 def test_reference_methods_use_earlier_seasons_only(tmp_path):

@@ -70,7 +70,8 @@ def build_features(data, target=None):
     if target:
         order, last = events.season * 100 + events["round"], target[0] * 100 + target[1]
         if not order.eq(last).any():
-            raise DataContractError(f"This F1DB release has no race {target[0]} round {target[1]}.")
+            raise DataContractError(f"This F1DB release has no race {target[0]} round {target[1]}. "
+                                    "Download a newer one with: python -m wearechecking f1db --version VERSION")
         results = results.loc[results.event_id.isin(events.event_id.loc[order < last])]
         events = events.loc[order <= last]
     practice_early, practice_all = _practice_gaps(data["practice"], events)
@@ -272,10 +273,14 @@ def forecast_race(data, season, round_number, before="race"):
         shown += ["grid", "pit_lane"]
     records = json.loads(ranking[shown + FEATURES[before]].to_json(orient="records", double_precision=10))
     limitations = [
-        "F1DB records today's classifications, which can include later corrections.",
-        "Practice pace is each driver's best lap. Fuel, tyres and engine modes are unknown.",
+        "Experimental. On the 2026 test season this model was not clearly better than a simple baseline.",
+        "Past results are as F1DB lists them now and can include corrections made later.",
         "Weather, upgrades, injuries and team orders are not modelled."]
-    if before != "race" and entries.entry_source.iloc[0] == "starting grid":
+    if before != "weekend":
+        limitations.append("Practice pace is each driver's best lap. Fuel, tyres and engine modes are unknown.")
+    if entries.entry_source.iloc[0] != "starting grid":
+        limitations.append("The entries are F1DB's list for the season and can still change.")
+    elif before != "race":
         limitations.append("The entry list was taken from the later starting grid.")
     if season <= SELECTED_THROUGH:
         limitations.append(f"Model settings were chosen on seasons through {SELECTED_THROUGH}, "

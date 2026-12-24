@@ -64,7 +64,7 @@ def _parser():
     entry.add_argument("--archive", type=Path, help="F1DB folder. Default: the latest downloaded one.")
     entry.add_argument("--evaluate", action="store_true", help="Compare the saved forecast with the official result.")
     entry = sub.add_parser("win-benchmark", help="Test win probabilities on seasons the model has not seen.")
-    entry.add_argument("--archive", type=Path)
+    entry.add_argument("--archive", type=Path, help=f"F1DB folder. Default: release {DEFAULT_VERSION}.")
     entry.add_argument("--test-year", type=int, default=2026)
     entry.add_argument("--development-only", action="store_true", help="Do not read the test season.")
     return parser
@@ -75,8 +75,10 @@ def _win_probability(args, root):
     if args.command == "f1db":
         print(fetch_archive(args.version, root))
         return
+    # The published test belongs to one release. Predictions use whatever was downloaded last.
+    pinned = DEFAULT_VERSION if args.command == "win-benchmark" else None
     try:
-        archive = args.archive or latest_archive(root)
+        archive = args.archive or latest_archive(root, pinned)
     except FileNotFoundError:
         print(f"Downloading F1DB {DEFAULT_VERSION}", flush=True)
         archive = fetch_archive(root=root)
