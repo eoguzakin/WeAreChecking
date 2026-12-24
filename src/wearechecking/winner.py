@@ -18,16 +18,23 @@ import pandas as pd
 
 from .contracts import DataContractError
 from .f1db import ATTRIBUTION, PRACTICE, entry_list
+from .racelaps import ATTRIBUTION as LAPS_ATTRIBUTION
 from .paths import prepare_dirs
 
 # In-race refuelling ended after 2009; earlier grids also reflect the fuel each car carried.
 FIRST_TRAINING_SEASON = 2010
 GAP_CAP = 5.0  # Percent. A crash or a wet lap should not look like 20% slower car pace.
-FORM = ["driver_form", "team_form", "driver_wins", "team_wins", "driver_pace", "team_pace"]
+# Ratings move toward each race's finishing order. Teams learn faster than drivers, because
+# cars change more than people do. Over the winter every rating loses a fifth.
+RATED_PLACES, DRIVER_STEP, TEAM_STEP, RATING_KEPT = 10, 0.1, 0.3, 0.8
+
+HISTORY = ["driver_pace", "team_pace", "driver_race_pace", "team_race_pace", "driver_race_pace_long",
+           "team_race_pace_long", "driver_rating", "team_rating", "season_points"]
 FEATURES = {
-    "weekend": FORM,
-    "qualifying": FORM + ["practice_before_qualifying"],
-    "race": FORM + ["practice_before_race", "qualifying_gap", "log_grid"],
+    "weekend": HISTORY,
+    "qualifying": HISTORY + ["practice_before_qualifying", "best_before_qualifying", "last_before_qualifying"],
+    "race": HISTORY + ["practice_before_race", "best_before_race", "last_before_race", "qualifying_gap",
+                       "scaled_qualifying_gap", "log_grid", "grid", "pole"],
 }
 
 
@@ -38,9 +45,20 @@ class Settings:
     penalty: float
 
 
-# Chosen by win-benchmark on seasons 2014 to 2025. See docs/evaluation/win_probability_2026.json.
+# Settings chosen by win-benchmark on seasons 2014 to 2025.
 SELECTED_THROUGH = 2025
-SELECTED = {"weekend": Settings(3, 3.0), "qualifying": Settings(3, 10.0), "race": Settings(3, 30.0)}
+# One input was removed after the model had been scored on 2026, so 2026 is no clean test either.
+SEEN_THROUGH = 2026
+SELECTED = {"weekend": Settings(3, 30.0), "qualifying": Settings(3, 100.0), "race": Settings(3, 100.0)}
+
+# The first published model, kept as it was to compare with.
+FORM = ["driver_form", "team_form", "driver_wins", "team_wins", "driver_pace", "team_pace"]
+FIRST_FEATURES = {
+    "weekend": FORM,
+    "qualifying": FORM + ["practice_before_qualifying"],
+    "race": FORM + ["practice_before_race", "qualifying_gap", "log_grid"],
+}
+FIRST_SELECTED = {"weekend": Settings(3, 3.0), "qualifying": Settings(3, 10.0), "race": Settings(3, 30.0)}
 
 
 def recent(values, half_life, prior, prior_weight):
@@ -51,13 +69,76 @@ def recent(values, half_life, prior, prior_weight):
     return float((weights @ np.asarray(values) + prior_weight * prior) / (weights.sum() + prior_weight))
 
 
+class History:
+    """What earlier races say about each driver and team."""
+
+    def __init__(self):
+        self.past = defaultdict(lambda: deque(maxlen=40))
+        self.ratings, self.points = defaultdict(float), defaultdict(float)
+        self.season, self.races = None, 0
+
+    def start(self, season):
+        if season != self.season:
+            self.ratings = defaultdict(float, {key: RATING_KEPT * value for key, value in self.ratings.items()})
+            self.points, self.season, self.races = defaultdict(float), season, 0
+
+    def inputs(self, driver, team):
+        def average(name, key, half_life, prior, prior_weight):
+            return recent(self.past[name, key], half_life, prior, prior_weight)
+        return {
+            "driver_form": average("finish", driver, 4, 0.5, 1),
+            "team_form": average("finish", team, 8, 0.5, 2),
+            "driver_wins": np.log(average("win", driver, 6, 0.05, 1)),
+            "team_wins": np.log(average("win", team, 12, 0.05, 2)),
+            "driver_pace": average("qualifying", driver, 4, 2.0, 1),
+            "team_pace": average("qualifying", team, 4, 2.0, 1),
+            "driver_race_pace": average("race pace", driver, 3, 2.0, 1),
+            "team_race_pace": average("race pace", team, 3, 2.0, 1),
+            "driver_race_pace_long": average("race pace", driver, 12, 2.0, 1),
+            "team_race_pace_long": average("race pace", team, 12, 2.0, 1),
+            "driver_rating": self.ratings[driver], "team_rating": self.ratings[team],
+            # Share of all points, as if everyone had first taken 5% of them in three races.
+            "season_points": np.log((self.points[driver] + 0.15) / (self.races + 3))}
+
+    def add(self, race, qualifying, laps):
+        """Add one finished race. The gaps are in percent, the best driver has zero."""
+        size, total = max(len(race) - 1, 1), max(float(race.points.sum()), 1.0)
+        for result in race.itertuples():
+            for key in (("driver", result.driver_id), ("team", result.team_id)):
+                self.past["finish", key].append((result.position - 1) / size)
+                self.past["win", key].append(float(result.position == 1 and result.classified))
+            self.points["driver", result.driver_id] += result.points / total
+        for name, gaps in (("qualifying", qualifying), ("race pace", laps)):
+            for row in gaps.itertuples():
+                self.past[name, ("driver", row.driver_id)].append(row.gap)
+            for team, gap in gaps.groupby("team_id").gap.min().items():
+                self.past[name, ("team", team)].append(gap)
+        self.races += 1
+        self._rate(race.sort_values(["classified", "position"], ascending=[False, True]))
+
+    def _rate(self, race):
+        """One step toward the finishing order: beating a stronger field moves a rating further."""
+        keys = [(("driver", row.driver_id), ("team", row.team_id)) for row in race.itertuples()]
+        score, step = np.array([self.ratings[d] + self.ratings[t] for d, t in keys]), np.zeros(len(keys))
+        for place in range(min(RATED_PLACES, int(race.classified.sum()))):
+            chance = np.exp(score[place:] - score[place:].max())
+            step[place:] -= chance / chance.sum()
+            step[place] += 1
+        for (driver, team), move in zip(keys, step):
+            self.ratings[driver] += DRIVER_STEP * move
+            self.ratings[team] += TEAM_STEP * move
+
+
 def _practice_gaps(practice, events):
-    """Mean best-lap gap per driver, from sessions that ended before GP qualifying and before the race."""
+    """Mean, best and latest session gap per driver, from sessions before GP qualifying and from all."""
     known = pd.concat([events[["event_id"]].assign(
-        session=session, early=events[f"{session}_before_qualifying"].astype(bool)) for session in PRACTICE])
-    laps = practice.merge(known, on=["event_id", "session"])
+        session=session, order=order, early=events[f"{session}_before_qualifying"].astype(bool))
+        for order, session in enumerate(PRACTICE)])
+    laps = practice.merge(known, on=["event_id", "session"]).sort_values("order", kind="stable")
     laps["gap"] = laps.gap.clip(upper=GAP_CAP)
-    return tuple(part.groupby(["event_id", "driver_id"]).gap.mean().to_dict() for part in (laps[laps.early], laps))
+    tables = [part.groupby(["event_id", "driver_id"]).gap.agg(["mean", "min", "last"])
+              for part in (laps[laps.early], laps)]
+    return [dict(zip(table.index, table.to_numpy())) for table in tables]
 
 
 def build_features(data, target=None):
@@ -74,55 +155,49 @@ def build_features(data, target=None):
                                     "Download a newer one with: python -m wearechecking f1db --version VERSION")
         results = results.loc[results.event_id.isin(events.event_id.loc[order < last])]
         events = events.loc[order <= last]
-    practice_early, practice_all = _practice_gaps(data["practice"], events)
-    finished = dict(list(results.groupby("event_id")))
-    qualified = dict(list(data["qualifying"].groupby("event_id")))
+    before_qualifying, before_race = _practice_gaps(data["practice"], events)
+    finished, laps = (dict(list(table.groupby("event_id"))) for table in (results, data["race_pace"]))
+    qualified = data["qualifying"].assign(gap=data["qualifying"].gap.clip(upper=GAP_CAP)).dropna(subset=["gap"])
+    qualified = dict(list(qualified.groupby("event_id")))
     raced = set(data["grid"].event_id)
-    finishes, wins, paces = (defaultdict(lambda: deque(maxlen=40)) for _ in range(3))
-    rows = []
+    history, rows = History(), []
     for event in events.itertuples():
+        history.start(event.season)
         has_grid = event.event_id in raced
         # A race without a grid has not happened yet. Only the requested one gets rows.
         wanted = has_grid or bool(target) and (event.season, event.round) == tuple(target)
         entries, source = entry_list(data, event) if wanted else (data["grid"].iloc[:0], None)
         gaps = {}
         if event.event_id in qualified:
-            gaps = qualified[event.event_id].set_index("driver_id").gap.clip(upper=GAP_CAP).dropna().to_dict()
+            gaps = qualified[event.event_id].set_index("driver_id").gap.to_dict()
+        race = []
         for entry in entries.itertuples():
-            driver, team = ("driver", entry.driver_id), ("team", entry.team_id)
-            lap = (event.event_id, entry.driver_id)
-            pace = recent(paces[driver], 4, 2.0, 1)
             row = {"event_id": event.event_id, "season": event.season, "round": event.round,
                    "sprint_weekend": event.sprint_weekend, "driver_id": entry.driver_id,
                    "team_id": entry.team_id, "constructor_id": entry.constructor_id, "entry_source": source,
-                   "driver_form": recent(finishes[driver], 4, 0.5, 1),
-                   "team_form": recent(finishes[team], 8, 0.5, 2),
-                   "driver_wins": np.log(recent(wins[driver], 6, 0.05, 1)),
-                   "team_wins": np.log(recent(wins[team], 12, 0.05, 2)),
-                   "driver_pace": pace, "team_pace": recent(paces[team], 4, 2.0, 1),
-                   # Without a lap this weekend, fall back to earlier pace. Never to zero.
-                   "practice_before_qualifying": practice_early.get(lap, pace),
-                   "practice_before_race": practice_all.get(lap, pace),
-                   "qualifying_gap": gaps.get(entry.driver_id, pace)}
+                   **history.inputs(("driver", entry.driver_id), ("team", entry.team_id))}
+            # Without a lap this weekend, fall back to earlier pace. Never to zero.
+            lap, pace = (event.event_id, entry.driver_id), row["driver_pace"]
+            for stage, known in (("qualifying", before_qualifying), ("race", before_race)):
+                mean, best, last_session = known.get(lap, (pace, pace, pace))
+                row.update({f"practice_before_{stage}": mean, f"best_before_{stage}": best,
+                            f"last_before_{stage}": last_session})
+            row["qualifying_gap"] = gaps.get(entry.driver_id, pace)
             if has_grid:
                 row.update(grid=entry.grid, pit_lane=entry.pit_lane, log_grid=np.log(entry.grid),
                            pole=float(entry.grid == 1))
-            rows.append(row)
-        if event.event_id not in finished:
-            continue
-        classification = finished[event.event_id]
-        size = max(len(classification) - 1, 1)
-        for result in classification.itertuples():
-            for key in (("driver", result.driver_id), ("team", result.team_id)):
-                finishes[key].append((result.position - 1) / size)
-                wins[key].append(float(result.position == 1 and result.classified))
-        teams = {}
-        for result in qualified.get(event.event_id, classification.iloc[:0]).itertuples():
-            if result.driver_id in gaps:
-                paces["driver", result.driver_id].append(gaps[result.driver_id])
-                teams[result.team_id] = min(teams.get(result.team_id, GAP_CAP), gaps[result.driver_id])
-        for team, gap in teams.items():
-            paces["team", team].append(gap)
+            race.append(row)
+        if race:
+            # The same gap means more when the field is close.
+            spread = max(0.2, float(np.median(np.sort([row["qualifying_gap"] for row in race])[:10])))
+            for row in race:
+                row["scaled_qualifying_gap"] = min(row["qualifying_gap"] / spread, 5.0)
+        rows += race
+        if event.event_id in finished:
+            result = finished[event.event_id]
+            pace = laps.get(event.event_id, data["race_pace"].iloc[:0]).merge(result[["driver_id", "team_id"]], on="driver_id")
+            history.add(result, qualified.get(event.event_id, data["qualifying"].iloc[:0]),
+                        pace.assign(gap=pace.pace.clip(upper=GAP_CAP)))
     return pd.DataFrame(rows)
 
 
@@ -227,6 +302,15 @@ class WinModel:
             position[rows[order]] = np.arange(1, len(rows) + 1)
         return out.assign(win_probability=win, podium_probability=podium, predicted_position=position)
 
+    def podium_order_loss(self, table):
+        """Per race: minus the log of the chance given to the real top three, in the right order."""
+        table = table.reset_index(drop=True)
+        score, losses = self.score(table), {}
+        for race in _choices(table, 3):
+            losses[table.event_id[race[0][0]]] = sum(
+                np.logaddexp.reduce(k * score[pick]) - k * score[pick[0]] for k, pick in zip(self.sharpness, race))
+        return losses
+
 
 def place_probabilities(score, sharpness):
     """Exact chance of first, and of any podium place, over every ordered top three."""
@@ -271,19 +355,25 @@ def forecast_race(data, season, round_number, before="race"):
     shown = ["predicted_position", "driver_id", "driver", "team", "win_probability", "podium_probability"]
     if before == "race":
         shown += ["grid", "pit_lane"]
-    records = json.loads(ranking[shown + FEATURES[before]].to_json(orient="records", double_precision=10))
+    shown = list(dict.fromkeys(shown + FEATURES[before]))
+    records = json.loads(ranking[shown].to_json(orient="records", double_precision=10))
     limitations = [
-        "Experimental. On the 2026 test season this model was not clearly better than a simple baseline.",
+        "Experimental. Not yet shown to beat a simple baseline on races it had never seen.",
         "Past results are as F1DB lists them now and can include corrections made later.",
         "Weather, upgrades, injuries and team orders are not modelled."]
     if before != "weekend":
         limitations.append("Practice pace is each driver's best lap. Fuel, tyres and engine modes are unknown.")
+    past = data["events"].loc[data["events"].event_id.isin(earlier.event_id) | (data["events"].season == season)]
+    past = past.loc[past.event_id.isin(data["results"].event_id) & (past.event_id < event.event_id)].event_id.tail(5)
+    missing = past[~past.isin(data["race_pace"].event_id)].tolist()
+    if missing:
+        limitations.append(f"The lap times do not cover {', '.join(missing)}, so race pace is older than the results.")
     if entries.entry_source.iloc[0] != "starting grid":
         limitations.append("The entries are F1DB's list for the season and can still change.")
     elif before != "race":
         limitations.append("The entry list was taken from the later starting grid.")
-    if season <= SELECTED_THROUGH:
-        limitations.append(f"Model settings were chosen on seasons through {SELECTED_THROUGH}, "
+    if season <= SEEN_THROUGH:
+        limitations.append(f"The model was designed with the seasons through {SEEN_THROUGH} in view, "
                            "so this race is not an out-of-sample test.")
     return {
         "schema_version": 1, "kind": "win_probability", "status": "under active development",
@@ -297,9 +387,13 @@ def forecast_race(data, season, round_number, before="race"):
                   "sharpness": [round(k, 6) for k in model.sharpness],
                   "trained_seasons": [int(earlier.season.min()), int(earlier.season.max())],
                   "trained_races": int(earlier.event_id.nunique())},
-        "source": {k: data["manifest"][k] for k in ("source", "version", "url", "sha256", "observed_at")},
-        "attribution": ATTRIBUTION, "ranking": records, "limitations": limitations,
+        "source": source_record(data["manifest"]), "laps_source": source_record(data["laps_manifest"]),
+        "attribution": f"{ATTRIBUTION} {LAPS_ATTRIBUTION}", "ranking": records, "limitations": limitations,
     }
+
+
+def source_record(manifest):
+    return {key: manifest[key] for key in ("source", "version", "url", "sha256", "observed_at")}
 
 
 def save_forecast(report, root=None):
@@ -370,7 +464,8 @@ td,th{{text-align:left;padding:9px;border-bottom:1px solid #334158}}small{{displ
 <table><tr><th>#</th><th>Driver</th>{"<th>Grid</th>" if grid else ""}<th>Win</th><th>Podium</th></tr>
 {"".join(body)}</table>
 <footer><ul>{"".join(f"<li>{escape(item)}</li>" for item in report["limitations"])}</ul>
-<p>{escape(report["attribution"])} Release {escape(report["source"]["version"])}.</p></footer></html>"""
+<p>{escape(report["attribution"])} F1DB release {escape(report["source"]["version"])},
+RaceData version {escape(report["laps_source"]["version"][:10])}.</p></footer></html>"""
 
 
 def percent(value):

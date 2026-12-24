@@ -33,18 +33,23 @@ def fetch_archive(version=DEFAULT_VERSION, root=None):
     url = f"{RELEASES}/v{version}/{name}"
     response = requests.get(url, timeout=(10, 120))
     response.raise_for_status()
-    digest = sha256(response.content).hexdigest()
-    if KNOWN_SHA256.get(version, digest) != digest:
-        raise DataContractError(f"F1DB {version} does not match its recorded checksum.")
-    now = datetime.now(timezone.utc)
-    folder = (prepare_dirs(root) / "data/f1db" /
+    return save_archive("F1DB", "f1db", version, url, response.content, KNOWN_SHA256.get(version), ATTRIBUTION, root)
+
+
+def save_archive(source, kind, version, url, content, known_digest, attribution, root=None):
+    """Keep a download unchanged under data/, with its address, time and checksum."""
+    digest = sha256(content).hexdigest()
+    if known_digest not in (None, digest):
+        raise DataContractError(f"{source} {version} does not match its recorded checksum.")
+    now, name = datetime.now(timezone.utc), url.rsplit("/", 1)[-1]
+    folder = (prepare_dirs(root) / "data" / kind /
               f'{version}-{now.strftime("%Y%m%dT%H%M%SZ")}-{uuid.uuid4().hex[:8]}')
     folder.mkdir(parents=True)
-    (folder / name).write_bytes(response.content)
+    (folder / name).write_bytes(content)
     (folder / "manifest.json").write_text(json.dumps({
-        "schema_version": 1, "status": "complete", "source": "F1DB", "version": version,
+        "schema_version": 1, "status": "complete", "source": source, "version": version,
         "url": url, "observed_at": now.isoformat(), "mode": "reconstructed",
-        "attribution": ATTRIBUTION, "archive": name, "sha256": digest}, indent=2), encoding="utf-8")
+        "attribution": attribution, "archive": name, "sha256": digest}, indent=2), encoding="utf-8")
     return folder
 
 
@@ -52,24 +57,24 @@ def open_archive(folder):
     folder = Path(folder)
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     if manifest.get("schema_version") != 1 or manifest.get("status") != "complete":
-        raise DataContractError("The F1DB archive is incomplete or unsupported.")
+        raise DataContractError(f"The archive in {folder.name} is incomplete or unsupported.")
     target = (folder / manifest["archive"]).resolve()
     if not target.is_relative_to(folder.resolve()):
-        raise DataContractError("The F1DB archive path is outside its folder.")
+        raise DataContractError(f"The archive path in {folder.name} is outside its folder.")
     if sha256(target.read_bytes()).hexdigest() != manifest["sha256"]:
-        raise DataContractError("The F1DB archive has changed since it was downloaded.")
+        raise DataContractError(f'The {manifest["source"]} archive has changed since it was downloaded.')
     return target, manifest
 
 
-def latest_archive(root=None, version=None):
+def latest_archive(root=None, version=None, kind="f1db"):
     """Most recent download, of any release or of the given one."""
     found = []
-    for file in (prepare_dirs(root) / "data/f1db").glob("*/manifest.json"):
+    for file in (prepare_dirs(root) / "data" / kind).glob("*/manifest.json"):
         manifest = json.loads(file.read_text(encoding="utf-8"))
         if manifest.get("status") == "complete" and version in (None, manifest["version"]):
             found.append((manifest["observed_at"], file.parent))
     if not found:
-        raise FileNotFoundError("No F1DB archive found. Run: python -m wearechecking f1db")
+        raise FileNotFoundError(f"No archive found under data/{kind}. Run: python -m wearechecking {kind}")
     return max(found)[1]
 
 
@@ -169,6 +174,7 @@ def load_archive(folder, first_season=2008):
     results = rows("races-race-results")
     results["position"] = results.groupby("event_id").cumcount() + 1
     results["classified"] = results.positionNumber.notna()
+    results["points"] = pd.to_numeric(results.points, errors="coerce").fillna(0.0)
     for name, table in (("grid", grid), ("qualifying", qualifying), ("results", results)):
         if table.duplicated(["event_id", "driver_id"]).any():
             raise DataContractError(f"Duplicate driver in the F1DB {name} table.")
@@ -181,9 +187,10 @@ def load_archive(folder, first_season=2008):
         "grid": grid[identity + ["grid", "pit_lane"]],
         "qualifying": qualifying[identity + ["qualifying_position", "gap"]],
         "practice": pd.concat(laps, ignore_index=True).dropna(subset=["gap"]),
-        "results": results[identity + ["position", "classified"]],
+        "results": results[identity + ["position", "classified", "points"]],
         "entrants": entrants[["year", "driver_id", "team_id", "constructor_id", "rounds"]],
         "driver_names": raw["drivers"].set_index("id")["name"].to_dict(),
+        "driver_births": raw["drivers"].set_index("id").dateOfBirth.to_dict(),
         "team_names": raw["constructors"].set_index("id")["name"].to_dict(),
     }
 

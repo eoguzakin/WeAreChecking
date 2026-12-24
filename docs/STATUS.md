@@ -24,6 +24,15 @@ The initial trained model does not beat the qualifying-order baseline on held-ou
 - Notebooks passed the structure check only. They were not executed, because OpenF1 and Jolpica were not reachable from the machine used. They do not use the new code.
 - Not run on Windows yet.
 
+## Second win model — 24 December 2026
+
+- Race lap times since 2008 from [RaceData](https://github.com/TracingInsights/RaceData), with version, checksum and attribution. Non-commercial licence.
+- New inputs: race pace in earlier races, driver and team ratings, points this season, and best and latest practice. About 60 inputs were tried on 2025 and earlier.
+- 2018 to 2025: slightly better than the first model at every cutoff, most clearly for the podium.
+- 2026, second use, under a protocol committed beforehand: not settled, and leaning worse for the winner before the race. The sprint-result input was at fault and is removed. See [method and results](WIN_PROBABILITY.md).
+- 97 Python tests passed. The first model's published 2026 scores are reproduced exactly by the new code.
+- Notebooks passed the structure check only, for the same reason as above. Not run on Windows yet.
+
 ## Verification of the first draft
 
 - 37 local regression tests passed.

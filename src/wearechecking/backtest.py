@@ -8,11 +8,14 @@ import numpy as np
 import pandas as pd
 
 from .contracts import DataContractError
-from .f1db import ATTRIBUTION, load_archive
+from .f1db import ATTRIBUTION
 from .paths import prepare_dirs
-from .winner import FEATURES, FIRST_TRAINING_SEASON, Settings, WinModel, add_outcomes, build_features
+from .racelaps import ATTRIBUTION as LAPS_ATTRIBUTION, load_data
+from .winner import (FEATURES, FIRST_FEATURES, FIRST_SELECTED, FIRST_TRAINING_SEASON, SEEN_THROUGH, Settings,
+                     WinModel, add_outcomes, build_features, source_record)
 
-CANDIDATES = [Settings(places, penalty) for places in (1, 3, 10) for penalty in (3.0, 10.0, 30.0)]
+# The first model did best with three places at every cutoff, so only the penalty is chosen.
+CANDIDATES = [Settings(3, penalty) for penalty in (10.0, 30.0, 100.0, 300.0)]
 FIRST_SCORED_SEASON = 2014  # Four training seasons come first.
 FIRST_REPORTED_SEASON = 2018  # Four scored seasons come first, so settings are chosen on them.
 # Same cutoff, simplest useful inputs. The grid model beat raw win rates per grid slot in development.
@@ -23,6 +26,7 @@ BASELINES = {
 }
 BASELINE_SETTINGS = Settings(places=1, penalty=1.0)
 BINS = [0, 0.01, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0]
+METRICS = ["log_loss", "podium_order_log_loss", "podium_brier", "position_mae"]
 
 
 def predict_season(table, season, columns, settings):
@@ -30,8 +34,9 @@ def predict_season(table, season, columns, settings):
     test = table.loc[table.season.eq(season)].reset_index(drop=True)
     if train.empty or test.empty:
         raise DataContractError(f"Season {season} needs both earlier races and its own races.")
-    prediction = WinModel(columns, settings).fit(train).predict(test)
-    return prediction.join(test[["season", "sprint_weekend", "won", "podium", "position"]])
+    model = WinModel(columns, settings).fit(train)
+    prediction = model.predict(test).join(test[["season", "sprint_weekend", "won", "podium", "position"]])
+    return prediction.assign(podium_order_loss=prediction.event_id.map(model.podium_order_loss(test)))
 
 
 def grid_slot_rates(table, season):
@@ -71,6 +76,7 @@ def race_scores(prediction):
     if "podium_probability" in prediction:
         scores["podium_brier"] = ((prediction.podium_probability - prediction.podium) ** 2
                                   ).groupby(prediction.event_id).mean()
+        scores["podium_order_log_loss"] = groups.podium_order_loss.first()
     if "predicted_position" in prediction:
         scores = scores.join(order_errors(prediction, prediction.predicted_position))
     return scores
@@ -101,32 +107,33 @@ def calibration(prediction):
              "win_rate": round(float(group.won.mean()), 4)} for bin, group in groups]
 
 
-def by_race(model, baseline):
-    """Each race's winner, the chance both methods gave that driver, and the model's favourite."""
+def by_race(frames):
+    """Each race's winner, the chance every method gave that driver, and the model's favourite."""
+    model = frames["model"]
     won = model.loc[model.won].set_index("event_id")
     favourite = model.loc[model.groupby("event_id").win_probability.idxmax()].set_index("event_id")
+    chances = {f"{name}_probability": frame.loc[frame.won].set_index("event_id").win_probability.round(4)
+               for name, frame in frames.items()}
     return pd.DataFrame({
-        "winner": won.driver_id, "winner_probability": won.win_probability.round(4),
-        "baseline_probability": baseline.loc[baseline.won].set_index("event_id").win_probability.round(4),
-        "favourite": favourite.driver_id, "favourite_probability": favourite.win_probability.round(4),
-    }).reset_index().to_dict("records")
+        "winner": won.driver_id, **chances, "favourite": favourite.driver_id,
+        "favourite_probability": favourite.win_probability.round(4)}).reset_index().to_dict("records")
 
 
-def _compare(model, baseline):
-    scores, reference = race_scores(model), race_scores(baseline)
-    groups = {"standard": ~scores.sprint_weekend, "sprint": scores.sprint_weekend}
+def _compare(frames):
+    scores = {name: race_scores(frame) for name, frame in frames.items()}
+    model = scores["model"]
+    groups = {"standard": ~model.sprint_weekend, "sprint": model.sprint_weekend}
+
+    def means(rows):
+        return {name: round(float(part.log_loss[rows].mean()), 4) for name, part in scores.items()}
     return {
-        "model": summary(scores), "baseline": summary(reference),
-        "log_loss_difference": paired(scores, reference),
-        "podium_brier_difference": paired(scores, reference, "podium_brier"),
-        "log_loss_by_season": {str(season): {"model": round(float(part.log_loss.mean()), 4),
-                                             "baseline": round(float(reference.log_loss[part.index].mean()), 4)}
-                               for season, part in scores.groupby("season")},
-        "log_loss_by_weekend_format": {name: {"races": int(rows.sum()),
-                                              "model": round(float(scores.log_loss[rows].mean()), 4),
-                                              "baseline": round(float(reference.log_loss[rows].mean()), 4)}
+        **{name: summary(part) for name, part in scores.items()},
+        "model_minus": {name: {metric: paired(model, scores[name], metric) for metric in METRICS}
+                        for name in ("first_model", "baseline")},
+        "log_loss_by_season": {str(season): means(model.season == season) for season in sorted(model.season.unique())},
+        "log_loss_by_weekend_format": {name: {"races": int(rows.sum()), **means(rows)}
                                        for name, rows in groups.items() if rows.any()},
-        "calibration": calibration(model)}
+        "calibration": calibration(frames["model"])}
 
 
 class Backtest:
@@ -149,14 +156,18 @@ class Backtest:
         return min(CANDIDATES, key=loss)
 
     def evaluate(self, before, seasons):
+        """The model picks its penalty on earlier seasons. The first model keeps its published settings."""
         chosen = {season: self.choose(FEATURES[before], season) for season in seasons}
-        model, baseline = (pd.concat([predict_season(self.table, season, columns, settings[season])
-                                      for season in seasons], ignore_index=True)
-                           for columns, settings in ((FEATURES[before], chosen),
-                                                     (BASELINES[before], dict.fromkeys(seasons, BASELINE_SETTINGS))))
-        report = {"settings_by_season": {str(s): asdict(chosen[s]) for s in seasons}, **_compare(model, baseline)}
+        methods = {"model": (FEATURES[before], chosen),
+                   "first_model": (FIRST_FEATURES[before], dict.fromkeys(seasons, FIRST_SELECTED[before])),
+                   "baseline": (BASELINES[before], dict.fromkeys(seasons, BASELINE_SETTINGS))}
+        frames = {name: pd.concat([predict_season(self.table, season, columns, settings[season])
+                                   for season in seasons], ignore_index=True)
+                  for name, (columns, settings) in methods.items()}
+        model = frames["model"]
+        report = {"settings_by_season": {str(s): asdict(chosen[s]) for s in seasons}, **_compare(frames)}
         if len(seasons) == 1:
-            report["races"] = by_race(model, baseline)
+            report["races"] = by_race(frames)
         if before == "race":
             known = self.table.loc[self.table.season.isin(seasons)]
             errors = {"model": race_scores(model), "starting_grid": order_errors(known, known.grid),
@@ -172,26 +183,31 @@ class Backtest:
 
     def feature_groups(self, seasons, settings):
         """Add inputs one group at a time and score the same races."""
-        steps = [("starting grid", ["log_grid"]), ("qualifying gap", ["qualifying_gap"]),
-                 ("driver and team form", FEATURES["weekend"]), ("practice", ["practice_before_race"])]
+        steps = [("starting grid", ["log_grid", "grid", "pole"]),
+                 ("qualifying gaps", ["qualifying_gap", "scaled_qualifying_gap"]),
+                 ("qualifying pace in earlier races", ["driver_pace", "team_pace"]),
+                 ("race pace in earlier races", ["driver_race_pace", "team_race_pace",
+                                                 "driver_race_pace_long", "team_race_pace_long"]),
+                 ("ratings and points", ["driver_rating", "team_rating", "season_points"]),
+                 ("practice", ["practice_before_race", "best_before_race", "last_before_race"])]
         columns, rows, previous = [], [], None
         for name, added in steps:
             columns = columns + added
             scores = pd.concat([self.scores(columns, settings, season) for season in seasons])
-            rows.append({"added": name, "log_loss": round(float(scores.log_loss.mean()), 4),
+            rows.append({"added": name, "inputs": added, "log_loss": round(float(scores.log_loss.mean()), 4),
                          "position_mae": round(float(scores.position_mae.mean()), 4),
                          **({"change": paired(scores, previous)} if previous is not None else {})})
             previous = scores
         return rows
 
 
-def win_benchmark(archive, test_season=2026, development_only=False, root=None):
-    """Report earlier seasons first. The test season is used once, with settings chosen before it."""
+def win_benchmark(archive, laps, test_season=2026, development_only=False, root=None):
+    """Report earlier seasons first. Settings for the test season are chosen before it."""
     if test_season <= FIRST_REPORTED_SEASON:
         raise DataContractError(f"The test season must be after {FIRST_REPORTED_SEASON}.")
-    data = load_archive(archive)
+    data = load_data(archive, laps)
     last = test_season - 1 if development_only else test_season
-    for name in ("events", "grid", "qualifying", "practice", "results"):
+    for name in ("events", "grid", "qualifying", "practice", "results", "race_pace"):
         season = data[name].event_id.str[:4].astype(int)
         data[name] = data[name].loc[season <= last]
     table, excluded = add_outcomes(build_features(data), data["results"])
@@ -204,7 +220,8 @@ def win_benchmark(archive, test_season=2026, development_only=False, root=None):
     backtest = Backtest(table)
     stages, predictions = {}, []
     for before in FEATURES:
-        stage = {"features": FEATURES[before], "baseline_features": BASELINES[before]}
+        stage = {"features": FEATURES[before], "first_model_features": FIRST_FEATURES[before],
+                 "first_model_settings": asdict(FIRST_SELECTED[before]), "baseline_features": BASELINES[before]}
         stage["development"], rows = backtest.evaluate(before, development)
         predictions.append(rows.assign(stage=before, split="development"))
         stage["settings_for_test"] = asdict(backtest.choose(FEATURES[before], test_season))
@@ -214,22 +231,25 @@ def win_benchmark(archive, test_season=2026, development_only=False, root=None):
         stages[before] = stage
     settings = Settings(**stages["race"]["settings_for_test"])
     report = {
-        "schema_version": 1, "status": "under active development", "mode": "reconstructed",
+        "schema_version": 2, "status": "under active development", "mode": "reconstructed",
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "source": {k: data["manifest"][k] for k in ("source", "version", "url", "sha256", "observed_at")},
-        "attribution": ATTRIBUTION,
+        "source": source_record(data["manifest"]), "laps_source": source_record(data["laps_manifest"]),
+        "attribution": f"{ATTRIBUTION} {LAPS_ATTRIBUTION}",
         "protocol": {
             "target": "official Grand Prix winner; podium and finishing order are secondary",
             "training": f"every season from {FIRST_TRAINING_SEASON} to the one before the predicted season",
             "within_season": "weights stay fixed; driver and team history updates after each race",
+            "first_model": "inputs and settings as published in win_probability_2026.json",
             "selection": f"lowest mean winner log loss over seasons {FIRST_SCORED_SEASON} to the one before",
             "candidates": [asdict(c) for c in CANDIDATES], "baseline_settings": asdict(BASELINE_SETTINGS),
             "development_seasons": [development[0], development[-1]],
-            "test_season": None if development_only else test_season},
+            "test_season": None if development_only else test_season,
+            "clean_test": not development_only and test_season > SEEN_THROUGH},
         "stages": stages, "feature_groups": backtest.feature_groups(development, settings),
         "excluded_events": [e for e in excluded if int(e["event_id"][:4]) >= FIRST_TRAINING_SEASON],
         "limitations": [
-            "Inputs were designed on development seasons, so those scores are optimistic. Only the test season is not.",
+            "Inputs were designed on development seasons, so those scores are optimistic.",
+            "An input was removed after the model had been scored on 2026, so 2026 is not a clean test.",
             "Classifications are today's and can include corrections made after the next race.",
             "Rosters before qualifying are taken from the later starting grid.",
             "The bootstrap treats races as independent; form carries over between races.",
