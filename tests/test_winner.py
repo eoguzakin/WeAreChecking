@@ -7,28 +7,23 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from f1db_sample import FUTURE, TEAMS, as_zip, release_tables
-from wearechecking import f1db
+from f1db_sample import FUTURE, TEAMS, as_zip, lap_zip, release_tables, save_both
+from wearechecking import f1db, racelaps
 from wearechecking.cli import main
 from wearechecking.contracts import DataContractError
-from wearechecking.winner import (FEATURES, Settings, WinModel, _fit, add_outcomes, build_features,
-                                  evaluate_forecast, forecast_race, place_probabilities, save_forecast)
+from wearechecking.winner import (FEATURES, FIRST_FEATURES, History, Settings, WinModel, _fit, add_outcomes,
+                                  build_features, evaluate_forecast, forecast_race, place_probabilities,
+                                  save_forecast)
 
 
 @pytest.fixture(scope="module")
-def release():
-    return as_zip(release_tables())
+def tables():
+    return release_tables()
 
 
 @pytest.fixture(scope="module")
-def archive(release, tmp_path_factory):
-    folder = tmp_path_factory.mktemp("f1db")
-    (folder / "f1db-csv.zip").write_bytes(release)
-    (folder / "manifest.json").write_text(json.dumps({
-        "schema_version": 1, "status": "complete", "source": "F1DB", "version": "synthetic", "url": "none",
-        "observed_at": "2026-01-01T00:00:00Z", "archive": "f1db-csv.zip",
-        "sha256": f1db.sha256(release).hexdigest()}))
-    return f1db.load_archive(folder)
+def archive(tables, tmp_path_factory):
+    return racelaps.load_data(*save_both(tmp_path_factory.mktemp("data"), tables))
 
 
 @pytest.fixture
@@ -47,7 +42,10 @@ def test_target_and_later_outcomes_cannot_change_a_forecast(data, before):
     later = results.event_id.ge("2015-03")
     results.loc[later, "position"] = results.loc[later].groupby("event_id").position.transform(lambda p: p[::-1].values)
     results.loc[later, "classified"] = False
-    for name in ("grid", "qualifying", "practice"):
+    results.loc[later, "points"] = 99.0
+    pace = data["race_pace"]
+    pace.loc[pace.event_id.ge("2015-03"), "pace"] = 4.0
+    for name in ("grid", "qualifying", "practice", "sprints"):
         data[name] = data[name].loc[data[name].event_id.le("2015-03")]
     assert forecast_race(data, 2015, 3, before) == first
 
@@ -63,14 +61,17 @@ def test_earlier_races_this_season_update_history_but_not_weights(data):
 
 
 def test_stage_only_sees_its_own_inputs(data):
-    weekend, qualifying = (forecast_race(data, 2015, 3, stage) for stage in ("weekend", "qualifying"))
-    target = data["grid"].event_id.eq("2015-03")
-    data["qualifying"].loc[data["qualifying"].event_id.eq("2015-03"), "gap"] = 4.0
+    # Round 4 is a sprint weekend, so it also has a sprint result.
+    weekend, qualifying, race = (forecast_race(data, 2015, 4, stage) for stage in FEATURES)
+    data["sprints"] = data["sprints"].loc[data["sprints"].event_id.ne("2015-04")]
+    assert not np.allclose(chances(forecast_race(data, 2015, 4, "race")), chances(race))
+    target = data["grid"].event_id.eq("2015-04")
+    data["qualifying"].loc[data["qualifying"].event_id.eq("2015-04"), "gap"] = 4.0
     data["grid"].loc[target, "grid"] = data["grid"].loc[target, "grid"].to_numpy()[::-1]
-    pd.testing.assert_frame_equal(chances(forecast_race(data, 2015, 3, "qualifying")), chances(qualifying))
+    pd.testing.assert_frame_equal(chances(forecast_race(data, 2015, 4, "qualifying")), chances(qualifying))
     laps = data["practice"]
-    laps.loc[laps.event_id.eq("2015-03"), "gap"] = 4.0
-    pd.testing.assert_frame_equal(chances(forecast_race(data, 2015, 3, "weekend")), chances(weekend))
+    laps.loc[laps.event_id.eq("2015-04"), "gap"] = 4.0
+    pd.testing.assert_frame_equal(chances(forecast_race(data, 2015, 4, "weekend")), chances(weekend))
 
 
 def test_session_after_qualifying_only_counts_before_the_race(data):
@@ -80,19 +81,26 @@ def test_session_after_qualifying_only_counts_before_the_race(data):
     table = build_features(data, target=(2015, 3))
     rows = table.loc[table.event_id.eq("2015-03")].set_index("driver_id")
     first = laps.loc[laps.session.eq("FP1")].set_index("driver_id").gap
-    np.testing.assert_allclose(rows.practice_before_qualifying, first[rows.index])
+    second = laps.loc[laps.session.eq("FP2")].set_index("driver_id").gap
+    for name in ("practice", "best", "last"):
+        np.testing.assert_allclose(rows[f"{name}_before_qualifying"], first[rows.index])
     np.testing.assert_allclose(rows.practice_before_race, laps.groupby("driver_id").gap.mean()[rows.index])
+    np.testing.assert_allclose(rows.best_before_race, np.minimum(first, second)[rows.index])
+    np.testing.assert_allclose(rows.last_before_race, second[rows.index])
 
 
 def test_replacement_driver_does_not_inherit_history(data):
-    for name in ("grid", "qualifying", "practice", "results"):
+    for name in ("grid", "qualifying", "practice", "results", "race_pace"):
         rows = data[name].event_id.eq("2015-03") & data[name].driver_id.eq("d1")
         data[name].loc[rows, "driver_id"] = "newcomer"
     table = build_features(data, target=(2015, 3))
     rows = table.loc[table.event_id.eq("2015-03")].set_index("driver_id")
     assert rows.loc["newcomer", "driver_form"] == 0.5
     assert rows.loc["newcomer", "driver_wins"] == pytest.approx(np.log(0.05))
-    assert rows.loc["newcomer", "team_form"] == rows.loc["d2", "team_form"] != 0.5
+    assert rows.loc["newcomer", "driver_rating"] == 0.0 and rows.loc["newcomer", "driver_race_pace"] == 2.0
+    assert rows.loc["newcomer", "season_points"] == pytest.approx(np.log(0.15 / 5))
+    for name in ("team_form", "team_rating", "team_race_pace"):
+        assert rows.loc["newcomer", name] == rows.loc["d2", name] not in (0.0, 0.5, 2.0)
 
 
 def test_missing_laps_fall_back_to_earlier_pace(data):
@@ -101,7 +109,53 @@ def test_missing_laps_fall_back_to_earlier_pace(data):
     data["qualifying"].loc[data["qualifying"].event_id.eq("2015-03") & data["qualifying"].driver_id.eq("d4"), "gap"] = np.nan
     table = build_features(data, target=(2015, 3))
     row = table.loc[table.event_id.eq("2015-03") & table.driver_id.eq("d4")].iloc[0]
-    assert row.practice_before_race == row.qualifying_gap == row.driver_pace > 0
+    assert row.practice_before_race == row.best_before_race == row.qualifying_gap == row.driver_pace > 0
+
+
+def test_race_history_uses_earlier_races_only(data):
+    table = build_features(data).set_index(["event_id", "driver_id"])
+    first = data["race_pace"].query("event_id == '2010-01'").set_index("driver_id").pace
+    weight = 0.5 ** 0 + 1
+    assert (table.loc["2010-01", "driver_race_pace"] == 2.0).all()
+    assert table.driver_race_pace["2010-02", "d3"] == pytest.approx((first["d3"] + 2.0) / weight)
+    assert table.team_race_pace["2010-02", "d3"] == pytest.approx((min(first["d3"], first["d4"]) + 2.0) / weight)
+    results = data["results"].query("event_id == '2010-01'").set_index("driver_id")
+    expected = np.log((results.points / results.points.sum() + 0.15) / 4)
+    pd.testing.assert_series_equal(table.season_points["2010-02"].sort_index(), expected.sort_index(), check_names=False)
+    # A new season starts with no points and with ratings a fifth closer to average.
+    assert table.season_points["2011-01"].nunique() == 1
+
+
+def test_ratings_move_toward_the_finishing_order():
+    history = History()
+    history.start(2020)
+    race = pd.DataFrame({"driver_id": list("abcd"), "team_id": list("xxyy"), "position": [1, 2, 3, 4],
+                         "classified": [True, True, True, False], "points": [25.0, 18.0, 15.0, 0.0]})
+    none = pd.DataFrame(columns=["driver_id", "team_id", "gap"])
+    history.add(race, none, none)
+    drivers = [history.ratings["driver", d] for d in "abcd"]
+    assert drivers == sorted(drivers, reverse=True) and sum(drivers) == pytest.approx(0)
+    # The first step is known by hand: first place out of four equals, and so on down the order.
+    assert drivers[0] == pytest.approx(0.1 * (1 - 1 / 4)) and drivers[1] == pytest.approx(0.1 * (1 - 1 / 4 - 1 / 3))
+    assert history.ratings["team", "x"] == pytest.approx(3 * (drivers[0] + drivers[1]))
+    before = dict(history.ratings)
+    history.start(2021)
+    assert history.ratings["team", "x"] == pytest.approx(0.8 * before["team", "x"]) and not history.points
+
+
+def test_close_qualifying_makes_the_same_gap_count_more(data):
+    rows = data["qualifying"].event_id.eq("2015-03")
+    before = build_features(data, target=(2015, 3)).query("event_id == '2015-03'").set_index("driver_id")
+    data["qualifying"].loc[rows, "gap"] *= 0.5
+    after = build_features(data, target=(2015, 3)).query("event_id == '2015-03'").set_index("driver_id")
+    np.testing.assert_allclose(after.qualifying_gap, 0.5 * before.qualifying_gap)
+    np.testing.assert_allclose(after.scaled_qualifying_gap, before.scaled_qualifying_gap)
+
+
+def test_missing_lap_times_are_reported(data):
+    assert not any("lap times" in item for item in forecast_race(data, 2015, 3)["limitations"])
+    data["race_pace"] = data["race_pace"].loc[data["race_pace"].event_id.ne("2015-02")]
+    assert any("do not cover 2015-02" in item for item in forecast_race(data, 2015, 3)["limitations"])
 
 
 def test_retired_leader_is_not_a_winner_and_bad_races_are_reported(data):
@@ -131,6 +185,17 @@ def test_place_probabilities_match_every_possible_podium():
     np.testing.assert_allclose(actual[1], podium)
 
 
+def test_podium_order_loss_is_the_chance_of_the_real_podium(data):
+    table, _ = add_outcomes(build_features(data), data["results"])
+    model = WinModel(["log_grid", "driver_pace"], Settings(3, 3.0)).fit(table.loc[table.season < 2015])
+    race = table.loc[table.event_id.eq("2015-03")].sort_values("position").reset_index(drop=True)
+    score, chance = model.score(race), 1.0
+    for place, k in enumerate(model.sharpness):
+        chance *= np.exp(k * score[place]) / np.exp(k * score[place:]).sum()
+    shuffled = race.sample(frac=1, random_state=1)
+    assert model.podium_order_loss(shuffled) == {"2015-03": pytest.approx(-np.log(chance))}
+
+
 def test_fit_recovers_known_weights():
     rng = np.random.default_rng(3)
     values, truth, picks = rng.normal(size=(4000 * 6, 2)), np.array([1.2, -0.5]), []
@@ -141,10 +206,10 @@ def test_fit_recovers_known_weights():
     assert np.abs(_fit(values, picks, 1e5)).max() < 0.1
 
 
-@pytest.mark.parametrize("before", FEATURES)
-def test_each_race_sums_to_one_winner_and_three_podium_places(data, before):
+@pytest.mark.parametrize("features", [*FEATURES.values(), *FIRST_FEATURES.values()])
+def test_each_race_sums_to_one_winner_and_three_podium_places(data, features):
     table, _ = add_outcomes(build_features(data), data["results"])
-    model = WinModel(FEATURES[before], Settings(3, 3.0)).fit(table.loc[table.season < 2015])
+    model = WinModel(features, Settings(3, 3.0)).fit(table.loc[table.season < 2015])
     prediction = model.predict(table.loc[table.season >= 2015])
     totals = prediction.groupby("event_id")[["win_probability", "podium_probability"]].sum()
     np.testing.assert_allclose(totals, np.tile([1.0, 3.0], (len(totals), 1)))
@@ -175,25 +240,32 @@ def test_saved_forecast_is_scored_only_if_unchanged(data, tmp_path):
     assert outcome["winner"] == data["driver_names"][winner]
     assert outcome["winner_probability"] == round(float(chances(report).win_probability[winner]), 4)
     page = (folder / "forecast.html").read_text(encoding="utf-8")
-    assert "New &lt;Grey&gt;" in page and "<Grey>" not in page and "CC BY 4.0" in page
+    assert "New &lt;Grey&gt;" in page and "<Grey>" not in page
+    assert "CC BY 4.0" in page and "CC BY-NC-SA 4.0" in page
     file = folder / "forecast.json"
     file.write_bytes(file.read_bytes().replace(b'"reconstructed"', b'"forecast"'))
     with pytest.raises(DataContractError, match="modified"):
         evaluate_forecast(folder, data)
 
 
-def test_one_command_downloads_predicts_and_scores(release, tmp_path, monkeypatch, capsys):
+def test_one_command_downloads_predicts_and_scores(tables, tmp_path, monkeypatch, capsys):
     (tmp_path / "pyproject.toml").write_text('name = "wearechecking"')
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(f1db, "KNOWN_SHA256", {})
+    monkeypatch.setattr(racelaps, "KNOWN_SHA256", {})
 
-    class Response:
-        content = release
+    def get(url, timeout):
+        class Response:
+            content = lap_zip(tables) if "RaceData" in url else as_zip(tables)
 
-        def raise_for_status(self):
-            pass
-    monkeypatch.setattr(f1db.requests, "get", lambda url, timeout: Response())
+            def raise_for_status(self):
+                pass
+        return Response()
+    monkeypatch.setattr(f1db.requests, "get", get)
     main(["winner", "--year", "2016", "--round", "5", "--evaluate"])
     shown = capsys.readouterr().out
-    assert "Downloading F1DB" in shown and "Driver D1" in shown and '"winner_log_loss"' in shown
+    assert "Downloading F1DB" in shown and "Downloading race lap times" in shown
+    assert "Driver D1" in shown and '"winner_log_loss"' in shown
     assert len(list(tmp_path.glob("reports/winner/2016-05-before_race-*/forecast.html"))) == 1
+    main(["winner", "--year", "2016", "--round", "5"])
+    assert "Downloading" not in capsys.readouterr().out

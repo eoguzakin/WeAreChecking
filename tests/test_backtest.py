@@ -6,43 +6,37 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from f1db_sample import as_zip, release_tables
-from wearechecking import backtest, f1db
+from f1db_sample import release_tables, save_both
+from wearechecking import backtest, f1db, racelaps
 from wearechecking.contracts import DataContractError
-from wearechecking.winner import FEATURES, SELECTED, SELECTED_THROUGH, Settings, add_outcomes, build_features
-
-
-def save(folder, tables):
-    raw = as_zip(tables)
-    folder.mkdir(parents=True)
-    (folder / "f1db-csv.zip").write_bytes(raw)
-    (folder / "manifest.json").write_text(json.dumps({
-        "schema_version": 1, "status": "complete", "source": "F1DB", "version": "synthetic", "url": "none",
-        "observed_at": "2026-01-01T00:00:00Z", "archive": "f1db-csv.zip", "sha256": f1db.sha256(raw).hexdigest()}))
-    return folder
+from wearechecking.racelaps import load_data
+from wearechecking.winner import (FEATURES, FIRST_FEATURES, FIRST_SELECTED, SELECTED, SELECTED_THROUGH, Settings,
+                                  add_outcomes, build_features)
 
 
 @pytest.fixture
 def short_protocol(monkeypatch):
     monkeypatch.setattr(backtest, "FIRST_SCORED_SEASON", 2012)
     monkeypatch.setattr(backtest, "FIRST_REPORTED_SEASON", 2014)
-    monkeypatch.setattr(backtest, "CANDIDATES", [Settings(1, 3.0), Settings(3, 30.0)])
+    monkeypatch.setattr(backtest, "CANDIDATES", [Settings(3, 3.0), Settings(3, 30.0)])
 
 
 def test_test_season_cannot_change_settings_or_development(short_protocol, tmp_path):
     tables = release_tables()
-    _, first = backtest.win_benchmark(save(tmp_path / "a", tables), 2016, root=tmp_path)
+    _, first = backtest.win_benchmark(*save_both(tmp_path / "a", tables), 2016, root=tmp_path)
     results = tables["races-race-results"]
     last = results.year.eq(2016)
     results.loc[last, "driverId"] = results.loc[last, "driverId"].to_numpy()[::-1]
-    _, second = backtest.win_benchmark(save(tmp_path / "b", tables), 2016, root=tmp_path)
+    _, second = backtest.win_benchmark(*save_both(tmp_path / "b", tables), 2016, root=tmp_path)
     for before, stage in first["stages"].items():
         assert stage["development"] == second["stages"][before]["development"]
         assert stage["settings_for_test"] == second["stages"][before]["settings_for_test"]
         assert stage["test"]["model"] != second["stages"][before]["test"]["model"]
         assert stage["test"]["model"]["races"] == 5 and stage["development"]["model"]["races"] == 10
         listed = pd.DataFrame(stage["test"]["races"])
-        assert -np.log(listed.winner_probability).mean() == pytest.approx(stage["test"]["model"]["log_loss"], abs=2e-3)
+        for name in ("model", "first_model", "baseline"):
+            loss = -np.log(listed[f"{name}_probability"]).mean()
+            assert loss == pytest.approx(stage["test"][name]["log_loss"], abs=2e-3)
         assert listed.winner.eq(listed.favourite).mean() == stage["test"]["model"]["top_pick"]
     assert first["feature_groups"] == second["feature_groups"]
 
@@ -52,14 +46,14 @@ def test_settings_are_chosen_on_earlier_seasons(short_protocol, monkeypatch):
 
     def scores(self, columns, settings, season):
         seen.append(season)
-        return pd.DataFrame({"log_loss": [2.0 if settings.places == 1 else 1.0]})
+        return pd.DataFrame({"log_loss": [2.0 if settings.penalty == 3 else 1.0]})
     monkeypatch.setattr(backtest.Backtest, "scores", scores)
     assert backtest.Backtest(None).choose(["log_grid"], 2016) == Settings(3, 30.0)
     assert set(seen) == {2012, 2013, 2014, 2015}
 
 
 def test_season_outcomes_cannot_change_its_own_prediction(tmp_path):
-    data = f1db.load_archive(save(tmp_path / "a", release_tables()))
+    data = load_data(*save_both(tmp_path / "a", release_tables()))
     table, _ = add_outcomes(build_features(data), data["results"])
     columns, settings = ["log_grid", "driver_form"], Settings(3, 3.0)
     first = backtest.predict_season(table, 2015, columns, settings).win_probability
@@ -72,10 +66,12 @@ def test_development_run_never_reads_the_test_season(short_protocol, tmp_path, m
     seen = []
 
     def spy(data):
-        seen.extend(data[name].event_id.max() for name in ("events", "grid", "qualifying", "practice", "results"))
+        seen.extend(data[name].event_id.max() for name in ("events", "grid", "qualifying", "practice", "results",
+                                                           "race_pace"))
+        assert data["sprints"].event_id.max() == "2015-04"
         return build_features(data)
     monkeypatch.setattr(backtest, "build_features", spy)
-    folder, report = backtest.win_benchmark(save(tmp_path / "a", release_tables()), 2016,
+    folder, report = backtest.win_benchmark(*save_both(tmp_path / "a", release_tables()), 2016,
                                             development_only=True, root=tmp_path)
     assert set(seen) == {"2015-05"}
     assert report["protocol"]["test_season"] is None
@@ -84,17 +80,32 @@ def test_development_run_never_reads_the_test_season(short_protocol, tmp_path, m
     assert set(saved.season) == {2014, 2015} and set(saved.split) == {"development"}
 
 
+def published(name):
+    file = Path(__file__).parents[1] / "docs/evaluation" / name
+    return json.loads(file.read_text(encoding="utf-8"))
+
+
 def test_forecasts_use_the_settings_that_were_tested():
-    file = Path(__file__).parents[1] / "docs/evaluation/win_probability_2026.json"
-    published = json.loads(file.read_text(encoding="utf-8"))
-    assert published["protocol"]["test_season"] == SELECTED_THROUGH + 1
-    assert published["source"]["sha256"] == f1db.KNOWN_SHA256[published["source"]["version"]]
-    assert {name: stage["features"] for name, stage in published["stages"].items()} == FEATURES
-    assert {name: Settings(**stage["settings_for_test"]) for name, stage in published["stages"].items()} == SELECTED
+    report = published("win_probability_2_2026.json")
+    assert report["protocol"]["test_season"] == SELECTED_THROUGH + 1
+    assert report["source"]["sha256"] == f1db.KNOWN_SHA256[report["source"]["version"]]
+    assert report["laps_source"]["sha256"] == racelaps.KNOWN_SHA256[report["laps_source"]["version"]]
+    assert {name: stage["features"] for name, stage in report["stages"].items()} == FEATURES
+    assert {name: Settings(**stage["settings_for_test"]) for name, stage in report["stages"].items()} == SELECTED
+
+
+def test_first_model_stays_as_it_was_published():
+    first, second = published("win_probability_2026.json"), published("win_probability_2_2026.json")
+    assert {name: stage["features"] for name, stage in first["stages"].items()} == FIRST_FEATURES
+    assert {name: Settings(**stage["settings_for_test"]) for name, stage in first["stages"].items()} == FIRST_SELECTED
+    for name, stage in first["stages"].items():  # The new code gives the first model the same 2026 scores.
+        again = second["stages"][name]["test"]
+        assert {key: again["first_model"][key] for key in stage["test"]["model"]} == stage["test"]["model"]
+        assert {key: again["baseline"][key] for key in stage["test"]["baseline"]} == stage["test"]["baseline"]
 
 
 def test_reference_methods_use_earlier_seasons_only(tmp_path):
-    data = f1db.load_archive(save(tmp_path / "a", release_tables()))
+    data = load_data(*save_both(tmp_path / "a", release_tables()))
     table, _ = add_outcomes(build_features(data), data["results"])
     rates = backtest.grid_slot_rates(table, 2015)
     np.testing.assert_allclose(rates.groupby("event_id").win_probability.sum(), 1.0)

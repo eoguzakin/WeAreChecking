@@ -14,6 +14,7 @@ from .contracts import DataContractError
 from .paths import prepare_dirs
 from .data import fetch_weekend, latest_snapshot, get_weekend
 from .f1db import DEFAULT_VERSION
+from .racelaps import DEFAULT_REVISION
 
 
 def _weekend_options(entry):
@@ -56,47 +57,65 @@ def _parser():
     entry.add_argument("--history", type=Path)
     entry = sub.add_parser("f1db", help="Download one F1DB release (official grids and results since 1950).")
     entry.add_argument("--version", default=DEFAULT_VERSION)
+    entry = sub.add_parser("racelaps", help="Download race lap times (non-commercial licence).")
+    entry.add_argument("--revision", default=DEFAULT_REVISION,
+                       help='Commit of the RaceData repository, or "main" for the newest races.')
     entry = sub.add_parser("winner", help="Win and podium probabilities for one Grand Prix.")
     _weekend_options(entry)
     entry.set_defaults(year=2026)
     entry.add_argument("--before", choices=["weekend", "qualifying", "race"], default="race",
                        help="Use only what was known before this point of the weekend.")
     entry.add_argument("--archive", type=Path, help="F1DB folder. Default: the latest downloaded one.")
+    entry.add_argument("--laps", type=Path, help="Lap time folder. Default: the latest downloaded one.")
     entry.add_argument("--evaluate", action="store_true", help="Compare the saved forecast with the official result.")
     entry = sub.add_parser("win-benchmark", help="Test win probabilities on seasons the model has not seen.")
     entry.add_argument("--archive", type=Path, help=f"F1DB folder. Default: release {DEFAULT_VERSION}.")
+    entry.add_argument("--laps", type=Path, help=f"Lap time folder. Default: version {DEFAULT_REVISION[:7]}.")
     entry.add_argument("--test-year", type=int, default=2026)
     entry.add_argument("--development-only", action="store_true", help="Do not read the test season.")
     return parser
 
 
+def _downloaded(folder, find, fetch, name, version, root):
+    """The given folder, else a saved download, else a new one."""
+    try:
+        return folder or find(root, version)
+    except FileNotFoundError:
+        print(f"Downloading {name}", flush=True)
+        return fetch(root=root)
+
+
 def _win_probability(args, root):
-    from .f1db import fetch_archive, latest_archive, load_archive
+    from .f1db import fetch_archive, latest_archive
+    from .racelaps import fetch_race_laps, latest_race_laps, load_data
     if args.command == "f1db":
         print(fetch_archive(args.version, root))
         return
-    # The published test belongs to one release. Predictions use whatever was downloaded last.
-    pinned = DEFAULT_VERSION if args.command == "win-benchmark" else None
-    try:
-        archive = args.archive or latest_archive(root, pinned)
-    except FileNotFoundError:
-        print(f"Downloading F1DB {DEFAULT_VERSION}", flush=True)
-        archive = fetch_archive(root=root)
+    if args.command == "racelaps":
+        print(fetch_race_laps(args.revision, root))
+        return
+    # The published test belongs to fixed versions. Predictions use whatever was downloaded last.
+    pinned = args.command == "win-benchmark"
+    archive = _downloaded(args.archive, latest_archive, fetch_archive, f"F1DB {DEFAULT_VERSION}",
+                          DEFAULT_VERSION if pinned else None, root)
+    laps = _downloaded(args.laps, latest_race_laps, fetch_race_laps, "race lap times",
+                       DEFAULT_REVISION if pinned else None, root)
     if args.command == "win-benchmark":
         from .backtest import win_benchmark
-        folder, report = win_benchmark(archive, args.test_year, args.development_only, root)
+        folder, report = win_benchmark(archive, laps, args.test_year, args.development_only, root)
         for before, stage in report["stages"].items():
             for split in ("development", "test"):
                 if split in stage:
                     part = stage[split]
-                    low, high = part["log_loss_difference"]["bootstrap_95_interval"]
-                    print(f'before {before:10} {split:11} {part["model"]["races"]:3} races  '
-                          f'winner log loss {part["model"]["log_loss"]:.3f}, baseline {part["baseline"]["log_loss"]:.3f}, '
-                          f'95% interval of the difference {low:+.3f} to {high:+.3f}')
+                    low, high = part["model_minus"]["first_model"]["log_loss"]["bootstrap_95_interval"]
+                    print(f'before {before:10} {split:11} {part["model"]["races"]:3} races  winner log loss '
+                          f'{part["model"]["log_loss"]:.3f}, first model {part["first_model"]["log_loss"]:.3f}, '
+                          f'baseline {part["baseline"]["log_loss"]:.3f}. '
+                          f'Model minus first model, 95% interval {low:+.3f} to {high:+.3f}')
         print(f"Saved benchmark: {folder}")
         return
     from .winner import evaluate_forecast, forecast_race, percent, save_forecast
-    data = load_archive(archive)
+    data = load_data(archive, laps)
     report = forecast_race(data, args.year, args.round_number, args.before)
     folder = save_forecast(report, root)
     table = pd.DataFrame(report["ranking"])
@@ -118,7 +137,7 @@ def _run(args, root):
             print(f"{name}: {version(name)}")
         print("Environment ready. Status: under active development.")
         return
-    if args.command in ("f1db", "winner", "win-benchmark"):
+    if args.command in ("f1db", "racelaps", "winner", "win-benchmark"):
         _win_probability(args, root)
         return
     if args.command in ("history", "benchmark", "forecast", "race"):
