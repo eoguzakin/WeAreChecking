@@ -19,7 +19,7 @@ The initial trained model does not beat the qualifying-order baseline on held-ou
 - F1DB download with version, checksum and attribution; official starting grids from 2008 on.
 - Win and podium probabilities at three cutoffs in one command, with saved JSON and HTML reports.
 - Podium chances from [a simulated race](RACE_SIMULATION.md) with retirements and shared team days.
-- Before qualifying, [practice pace on equal tyres](RACE_SIMULATION.md#practice-pace-on-equal-tyres). Not usable live yet.
+- Before qualifying, [practice pace on equal tyres](RACE_SIMULATION.md#practice-pace-on-equal-tyres). During a race weekend it comes from OpenF1.
 - Backtest on 2018 to 2025 and one test on 2026. The test did not settle whether the model beats the starting grid. See [method and results](WIN_PROBABILITY.md).
 - The F1DB data gives exactly the published qualifying-order baselines for 2024 and 2025 on the same races.
 - 82 Python tests and 6 dashboard tests passed. The new tests failed as they should for ten mistakes planted on purpose, such as training on the predicted season.

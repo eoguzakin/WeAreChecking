@@ -8,8 +8,10 @@ ALLOWED_HOSTS = {"api.openf1.org", "api.jolpi.ca"}
 
 
 class PublicClient:
-    def __init__(self, root):
-        self.session = requests_cache.CachedSession(str(root / ".cache/public_http"), expire_after=86400)
+    def __init__(self, root, cached=True):
+        # During a race weekend yesterday's answer is wrong, so that data is always read again.
+        self.session = (requests_cache.CachedSession(str(root / ".cache/public_http"), expire_after=86400)
+                        if cached else requests.Session())
         self.last_request = 0.0
 
     def get(self, url, params=None):

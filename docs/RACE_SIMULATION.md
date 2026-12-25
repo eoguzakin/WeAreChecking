@@ -68,7 +68,21 @@ Winner and podium, 128 races of 2019 to 2024, before qualifying:
 
 The chances get better, but **the favourite wins less often**. The two versions name the same favourite in 116 of the 128 races. In the other 12, the old favourite won seven and the new one two. That is too few to rule out luck, or to dismiss it. These seasons were also used to find the two numbers, so expect a smaller gain on new races. To drop them, take `PRACTICE_SURPRISES` out of `FEATURES` in `winner.py`.
 
-**This does not reach a live forecast yet.** The stage needs practice results, and F1DB publishes them only after the race. The lap archive also has just four races of 2026. [OpenF1](https://openf1.org/docs) has the same laps during the weekend, but the model does not read them yet. The predictor page has no before-qualifying forecast, so it does not change.
+The lap archive has only four races of 2026, so for the other races of that season both numbers are zero.
+
+### During a race weekend
+
+F1DB publishes practice only after the race. Until then `winner --before qualifying` reads it from [OpenF1](https://openf1.org), free and without an account:
+
+```powershell
+& $wacPython -m wearechecking winner --year 2027 --round 1 --before qualifying
+```
+
+- **When:** each session counts from 30 minutes after its end. During a session, and 30 minutes before and after it, OpenF1 is open only to paying users. Run the command between the last practice and qualifying.
+- **What:** lap times, tyres, official best laps and who drives. After third practice or sprint qualifying the entries are the drivers of that session, so a stand-in is included.
+- **Saved:** the answers are kept unchanged under `data/openf1/` with their time and checksum.
+
+Checked on nine weekends of 2024 and 2026: OpenF1 and F1DB gave the same practice gaps and the same entries. On the four of them that the lap archive covers, both sources of laps gave the same pace. For Abu Dhabi 2026, the F1DB release from before that race plus OpenF1 gave exactly the forecast that the complete data gives. These checks compare inputs, not results of races. OpenF1's data is licensed under CC BY-NC-SA 4.0, so no commercial use.
 
 The lap files come from [TracingInsights-Archive](https://github.com/TracingInsights-Archive) (MIT to 2024, Apache 2.0 from 2025) and are too large to ship. `practice_pace.csv` in the package holds the finished numbers. To rebuild a season, with git installed:
 

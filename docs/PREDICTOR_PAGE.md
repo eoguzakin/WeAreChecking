@@ -19,12 +19,14 @@ The command uses the F1DB release and the lap times you downloaded last, and dow
    ```
 
 2. Before the first session, read the forecast as it is.
-3. When the grid is known, copy it from any website, choose **Paste a grid** and set it. Surnames or codes such as VER are enough. Drivers who are not in the text go to the back. You can also drag the cars, or click a car and then a slot.
-4. If a driver does not start, click the car and take it out.
+3. After a practice session, wait 30 minutes and run `app` again. It reads practice from [OpenF1](RACE_SIMULATION.md#during-a-race-weekend), and **After practice** replaces **Before the weekend** for that race. The best time is between the last practice and qualifying.
+4. When the grid is known, copy it from any website, choose **Paste a grid** and set it. Surnames or codes such as VER are enough. Drivers who are not in the text go to the back. You can also drag the cars, or click a car and then a slot.
+5. If a driver does not start, click the car and take it out.
 
 ## What it shows
 
 - **Before the weekend:** the same chances as `winner --before weekend`.
+- **After practice, next race only:** the same chances as `winner --before qualifying`. Once you set a grid, the page uses the grid and no longer practice.
 - **With the starting grid, past races:** the same chances as `winner --before race`, with the real practice and qualifying times. If you change the grid, only the grid changes.
 - **With the starting grid, next race:** chances from the version described below. The cars first stand in forecast order, which is an example and not a predicted grid.
 - **Podium:** the chance from [a race with retirements and shared team days](RACE_SIMULATION.md). The page works it out again whenever you move a car.

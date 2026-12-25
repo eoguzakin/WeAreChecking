@@ -40,12 +40,14 @@
     const field = cars.map((driver, i) => {
       const entry = byDriver.get(driver)
       return {driver, team: entry.team, finish: entry.finish, slot: i + 1,
-        values: Object.fromEntries(entry.inputs.map((value, k) => [D.inputs[k], value]))}
+        values: Object.fromEntries(entry.inputs.map((value, k) => [(race.inputs ?? D.inputs)[k], value]))}
     })
     return M.predict(D.models[race.season][version], field, D.groups, D.race).sort((a, b) => b.win - a.win)
   }
   const everyone = () => race.entries.map(entry => entry.driver)
-  const beforeWeekend = () => chancesFor('weekend', everyone())
+  // The next race has a forecast after practice as soon as there was any.
+  const beforeWeekend = () => chancesFor(race.practice ? 'qualifying' : 'weekend', everyone())
+  const early = () => race.practice ? 'after practice' : 'before the weekend'
   const withGrid = cars => chancesFor(race.upcoming ? 'grid_only' : 'race', cars)
   const startOrder = () => race.upcoming ? beforeWeekend().map(row => row.driver) : everyone()
   const changed = () => out.length > 0 || order.join() !== startOrder().join()
@@ -101,8 +103,9 @@
     }
     $('headline').textContent = text
     $('detail').textContent = race.upcoming
-      ? `${day(race.date)}. Forecast from races up to the ${title(last)}.${mode === 'grid' && !yours ? ' The cars stand in forecast order until you move them.' : ''}`
+      ? `${day(race.date)}. Forecast from races up to the ${title(last)}${race.practice ? ` and practice this weekend (${race.practice.join(', ')})` : ''}.${mode === 'grid' && !yours ? ' The cars stand in forecast order until you move them.' : ''}`
       : `${day(race.date)}. Worked out afterwards from what was known before the race.${mode === 'grid' && yours ? ` Only the grid is changed, not the practice and qualifying times. In the real race ${full(won.driver)} won.` : ''}`
+    $('weekend').textContent = race.practice ? 'After practice' : 'Before the weekend'
     $('weekend').setAttribute('aria-pressed', mode === 'weekend')
     $('grid').setAttribute('aria-pressed', mode === 'grid')
     const at = D.races.indexOf(race)
@@ -145,7 +148,7 @@
       car.setAttribute('aria-label', `${full(driver)}, slot ${i + 1}, ${value} to win${real ? ', won the race' : ''}`)
     })
     $('hint').textContent = picked ? `Now ${press} the slot for ${surname(picked)}${press === 'click' ? ', or use the up and down arrow keys' : ''}.`
-      : mode === 'weekend' ? (yours ? 'Not used before the weekend. Your grid is kept.'
+      : mode === 'weekend' ? (yours ? `Not used ${early()}. Your grid is kept.`
         : race.upcoming ? 'The grid is not known yet. Move a car or paste a grid to try one.' : 'Not used before the weekend. Move a car to use it.')
       : `Drag a car to a new slot. Or ${press} it, then ${press} the slot.`
     $('reset').disabled = !yours
@@ -168,7 +171,7 @@
     $('chances').classList.toggle('past', !race.upcoming)
     $('result-title').hidden = race.upcoming
     $('tick-key').hidden = !before
-    $('tick-text').textContent = yours && !race.upcoming ? 'Win chance from the real grid' : 'Win chance before the weekend'
+    $('tick-text').textContent = yours && !race.upcoming ? 'Win chance from the real grid' : `Win chance ${early()}`
     $('list').replaceChildren(...rows.map(row => {
       const item = make('li'), button = make('button', 'row'), who = make('span', 'who'), bar = make('span', 'bar')
       const dot = make('i'), name = make('span'), podium = make('i', 'p'), win = make('i', 'w')

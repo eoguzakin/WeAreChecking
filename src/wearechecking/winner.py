@@ -454,7 +454,7 @@ def forecast_race(data, season, round_number, before="race"):
     if before == "race" and ("grid" not in entries or entries.grid.isna().any()):
         raise DataContractError("The starting grid is not in this F1DB release. Use --before weekend.")
     if before == "qualifying" and not data["practice"].event_id.eq(event.event_id).any():
-        raise DataContractError("Practice results are not in this F1DB release. Use --before weekend.")
+        raise DataContractError("There are no practice results for this race yet. Use --before weekend.")
     model = RaceModel(FEATURES[before], settings).fit(earlier)
     ranking = model.predict(entries).merge(
         entries.drop(columns=["event_id", "season", "round", "sprint_weekend"]), on="driver_id",
@@ -481,7 +481,14 @@ def forecast_race(data, season, round_number, before="race"):
         limitations.append(f"The lap times do not cover {', '.join(missing)}, so race pace is older than the results.")
     if before == "qualifying" and event.event_id not in set(data["practice_pace"].event_id):
         limitations.append("There is no tyre-corrected practice pace for this race, so those two inputs are zero.")
-    if entries.entry_source.iloc[0] != "starting grid":
+    live = data.get("openf1_manifest", {}) if before == "qualifying" else {}
+    if live.get("version") != event.event_id:
+        live = {}
+    if live:
+        limitations.append(f"Practice comes from OpenF1 and covers {', '.join(live['sessions'])}.")
+    if entries.entry_source.iloc[0] == "last session before qualifying":
+        limitations.append("The entries are the drivers of the last session and can still change.")
+    elif entries.entry_source.iloc[0] != "starting grid":
         limitations.append("The entries are F1DB's list for the season and can still change.")
     elif before != "race":
         limitations.append("The entry list was taken from the later starting grid.")
@@ -503,7 +510,9 @@ def forecast_race(data, season, round_number, before="race"):
                   "trained_seasons": [int(earlier.season.min()), int(earlier.season.max())],
                   "trained_races": int(earlier.event_id.nunique())},
         "source": source_record(data["manifest"]), "laps_source": source_record(data["laps_manifest"]),
-        "attribution": f"{ATTRIBUTION} {LAPS_ATTRIBUTION} {PRACTICE_ATTRIBUTION}", "ranking": records, "limitations": limitations,
+        **({"practice_source": source_record(live)} if live else {}),
+        "attribution": " ".join([ATTRIBUTION, LAPS_ATTRIBUTION, PRACTICE_ATTRIBUTION, *([live["attribution"]] if live else [])]),
+        "ranking": records, "limitations": limitations,
     }
 
 
