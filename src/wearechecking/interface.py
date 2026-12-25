@@ -12,7 +12,7 @@ from .f1db import ATTRIBUTION
 from .paths import prepare_dirs
 from .racelaps import ATTRIBUTION as LAPS_ATTRIBUTION
 from .race import DAY_WEIGHTS, DAYS, STEP, TEAM_DAY
-from .winner import (FEATURES, FIRST_TRAINING_SEASON, HISTORY, SELECTED, SELECTED_THROUGH, RaceModel, Settings,
+from .winner import (DISCOUNTED, FEATURES, FIRST_TRAINING_SEASON, HISTORY, SELECTED, SELECTED_THROUGH, RaceModel, Settings,
                      WinModel, add_outcomes, build_features)
 
 FIRST_SHOWN_SEASON = 2018
@@ -23,7 +23,9 @@ GRID_INPUTS = ["log_grid", "grid", "pole"]
 VERSIONS = {"weekend": (FEATURES["weekend"], SELECTED["weekend"]), "race": (FEATURES["race"], SELECTED["race"]),
             "grid_only": (HISTORY + GRID_INPUTS, Settings(3, 100.0))}
 # The page works out the grid inputs itself, because the grid can be changed there.
-STORED = list(dict.fromkeys(name for inputs, _ in VERSIONS.values() for name in inputs if name not in GRID_INPUTS))
+# What is known before a weekend comes first, because the next race has only that.
+BEFORE_WEEKEND = list(dict.fromkeys(HISTORY + FEATURES["weekend"]))
+STORED = BEFORE_WEEKEND + [name for name in FEATURES["race"] if name not in BEFORE_WEEKEND + GRID_INPUTS]
 GROUPS = [
     ("Starting grid", GRID_INPUTS),
     ("Qualifying this weekend", ["qualifying_gap", "scaled_qualifying_gap"]),
@@ -73,7 +75,9 @@ def page_data(data, first_season=FIRST_SHOWN_SEASON):
         "sources": [{"name": "F1DB", "version": data["manifest"]["version"], "attribution": ATTRIBUTION},
                     {"name": "RaceData", "version": data["laps_manifest"]["version"],
                      "attribution": LAPS_ATTRIBUTION}],
-        "inputs": STORED, "groups": [{"name": name, "inputs": inputs} for name, inputs in GROUPS],
+        "inputs": STORED, "groups": [{"name": name, "inputs": inputs} for name, inputs in GROUPS]
+        + [{"name": name, "inputs": [DISCOUNTED[column] for column in inputs]}
+           for name, inputs in GROUPS if set(inputs) <= set(DISCOUNTED)],
         "drivers": {driver: [data["driver_names"][driver], data["surnames"][driver], data["codes"][driver]]
                     for driver in sorted(set(features.driver_id[features.season.ge(seasons[0])]))},
         "teams": {team: data["team_names"][team]
@@ -98,7 +102,7 @@ def _by_event(table, data):
 
 
 def _race(event, rows, data, upcoming=False):
-    known = [name for name in STORED if not upcoming or name in HISTORY]
+    known = [name for name in STORED if not upcoming or name in BEFORE_WEEKEND]
     entries = []
     for row in rows.itertuples():
         entry = {"driver": row.driver_id, "team": row.constructor_id,

@@ -29,15 +29,24 @@ GAP_CAP = 5.0  # Percent. A crash or a wet lap should not look like 20% slower c
 # Ratings move toward each race's finishing order. Teams learn faster than drivers, because
 # cars change more than people do. Over the winter every rating loses a fifth.
 RATED_PLACES, DRIVER_STEP, TEAM_STEP, RATING_KEPT = 10, 0.1, 0.3, 0.8
+# New rules shuffle the cars, so in these seasons pace from the year before counts half. Only large
+# changes belong here. After smaller ones (2019, 2021) the discount made the forecasts slightly worse.
+# 2027 shifts some engine power from electric to combustion without large changes to the cars, so it is not listed.
+RULE_CHANGES, OLD_PACE_TRUST = {2014, 2017, 2022, 2026}, 0.5
 
 HISTORY = ["driver_pace", "team_pace", "driver_race_pace", "team_race_pace", "driver_race_pace_long",
            "team_race_pace_long", "driver_rating", "team_rating", "season_points"]
-FEATURES = {
+# The same pace, with the discount after a rule change.
+DISCOUNTED = {name: f"{name}_discounted" for name in HISTORY if "pace" in name}
+SECOND_FEATURES = {
     "weekend": HISTORY,
     "qualifying": HISTORY + ["practice_before_qualifying", "best_before_qualifying", "last_before_qualifying"],
     "race": HISTORY + ["practice_before_race", "best_before_race", "last_before_race", "qualifying_gap",
                        "scaled_qualifying_gap", "log_grid", "grid", "pole"],
 }
+# Once the grid is known the discount changes nothing, so it stays out there.
+FEATURES = {stage: [DISCOUNTED.get(name, name) if stage != "race" else name for name in names]
+            for stage, names in SECOND_FEATURES.items()}
 
 
 @dataclass(frozen=True)
@@ -63,11 +72,12 @@ FIRST_FEATURES = {
 FIRST_SELECTED = {"weekend": Settings(3, 3.0), "qualifying": Settings(3, 10.0), "race": Settings(3, 30.0)}
 
 
-def recent(values, half_life, prior, prior_weight):
-    """Average that favours the newest values and starts from a neutral prior."""
+def recent(values, half_life, prior, prior_weight, old=0):
+    """Average that favours the newest values and starts from a neutral prior. The first `old` values are trusted less."""
     if not values:
         return prior
     weights = 0.5 ** (np.arange(len(values))[::-1] / half_life)
+    weights[:old] *= OLD_PACE_TRUST
     return float((weights @ np.asarray(values) + prior_weight * prior) / (weights.sum() + prior_weight))
 
 
@@ -78,26 +88,33 @@ class History:
         self.past = defaultdict(lambda: deque(maxlen=40))
         self.ratings, self.points = defaultdict(float), defaultdict(float)
         self.season, self.races = None, 0
+        self.this_season = defaultdict(int)  # How many of the values in `past` are from this season.
 
     def start(self, season):
         if season != self.season:
             self.ratings = defaultdict(float, {key: RATING_KEPT * value for key, value in self.ratings.items()})
             self.points, self.season, self.races = defaultdict(float), season, 0
+            self.this_season.clear()
 
     def inputs(self, driver, team):
         def average(name, key, half_life, prior, prior_weight):
             return recent(self.past[name, key], half_life, prior, prior_weight)
+        paces = {"driver_pace": ("qualifying", driver, 4), "team_pace": ("qualifying", team, 4),
+                 "driver_race_pace": ("race pace", driver, 3), "team_race_pace": ("race pace", team, 3),
+                 "driver_race_pace_long": ("race pace", driver, 12), "team_race_pace_long": ("race pace", team, 12)}
+        plain = {column: average(*pace, 2.0, 1) for column, pace in paces.items()}
+        discounted = dict(plain)
+        if self.season in RULE_CHANGES:
+            for column, (name, key, half_life) in paces.items():
+                values = self.past[name, key]
+                old = max(len(values) - self.this_season[name, key], 0)
+                discounted[column] = recent(values, half_life, 2.0, 1, old)
         return {
             "driver_form": average("finish", driver, 4, 0.5, 1),
             "team_form": average("finish", team, 8, 0.5, 2),
             "driver_wins": np.log(average("win", driver, 6, 0.05, 1)),
             "team_wins": np.log(average("win", team, 12, 0.05, 2)),
-            "driver_pace": average("qualifying", driver, 4, 2.0, 1),
-            "team_pace": average("qualifying", team, 4, 2.0, 1),
-            "driver_race_pace": average("race pace", driver, 3, 2.0, 1),
-            "team_race_pace": average("race pace", team, 3, 2.0, 1),
-            "driver_race_pace_long": average("race pace", driver, 12, 2.0, 1),
-            "team_race_pace_long": average("race pace", team, 12, 2.0, 1),
+            **plain, **{DISCOUNTED[column]: value for column, value in discounted.items()},
             "driver_rating": self.ratings[driver], "team_rating": self.ratings[team],
             # Share of all points, as if everyone had first taken 5% of them in three races.
             "season_points": np.log((self.points[driver] + 0.15) / (self.races + 3))}
@@ -113,8 +130,10 @@ class History:
         for name, gaps in (("qualifying", qualifying), ("race pace", laps)):
             for row in gaps.itertuples():
                 self.past[name, ("driver", row.driver_id)].append(row.gap)
+                self.this_season[name, ("driver", row.driver_id)] += 1
             for team, gap in gaps.groupby("team_id").gap.min().items():
                 self.past[name, ("team", team)].append(gap)
+                self.this_season[name, ("team", team)] += 1
         self.races += 1
         self._rate(race.sort_values(["classified", "position"], ascending=[False, True]))
 

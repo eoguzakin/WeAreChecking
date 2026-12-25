@@ -11,7 +11,7 @@ from f1db_sample import FUTURE, TEAMS, as_zip, lap_zip, release_tables, save_bot
 from wearechecking import f1db, racelaps
 from wearechecking.cli import main
 from wearechecking.contracts import DataContractError
-from wearechecking.winner import (FEATURES, FIRST_FEATURES, History, Settings, WinModel, _fit, add_outcomes,
+from wearechecking.winner import (DISCOUNTED, FEATURES, FIRST_FEATURES, History, Settings, WinModel, _fit, add_outcomes,
                                   build_features, evaluate_forecast, forecast_race, place_probabilities,
                                   save_forecast)
 
@@ -121,6 +121,25 @@ def test_race_history_uses_earlier_races_only(data):
     pd.testing.assert_series_equal(table.season_points["2010-02"].sort_index(), expected.sort_index(), check_names=False)
     # A new season starts with no points and with ratings a fifth closer to average.
     assert table.season_points["2011-01"].nunique() == 1
+
+
+def test_pace_from_before_a_rule_change_counts_half(data):
+    table = build_features(data).set_index(["event_id", "driver_id"])
+    pace = data["race_pace"].loc[lambda t: t.driver_id.eq("d3")].sort_values("event_id")
+    pace = pace.set_index("event_id").pace.clip(upper=5.0)
+
+    def expected(event, trust):
+        values = pace[pace.index < event]
+        weight = 0.5 ** (np.arange(len(values))[::-1] / 3) * np.where(values.index.str[:4] == event[:4], 1.0, trust)
+        return (weight @ values + 2.0) / (weight.sum() + 1)
+    for event in ("2014-01", "2014-03"):
+        assert table.driver_race_pace[event, "d3"] == pytest.approx(expected(event, 1.0))
+        assert table.driver_race_pace_discounted[event, "d3"] == pytest.approx(expected(event, 0.5))
+    # Any other season, and every forecast made after the grid is known, uses the plain pace.
+    ordinary = table.loc[~table.index.get_level_values(0).str.startswith("2014")]
+    for name, discounted in DISCOUNTED.items():
+        np.testing.assert_array_equal(ordinary[name], ordinary[discounted])
+    assert not set(DISCOUNTED.values()) & set(FEATURES["race"])
 
 
 def test_ratings_move_toward_the_finishing_order():
