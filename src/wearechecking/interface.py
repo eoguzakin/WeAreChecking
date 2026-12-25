@@ -11,8 +11,9 @@ from .contracts import DataContractError
 from .f1db import ATTRIBUTION
 from .paths import prepare_dirs
 from .racelaps import ATTRIBUTION as LAPS_ATTRIBUTION
-from .winner import (FEATURES, FIRST_TRAINING_SEASON, HISTORY, SELECTED, SELECTED_THROUGH, Settings, WinModel,
-                     add_outcomes, build_features)
+from .race import DAY_WEIGHTS, DAYS, STEP, TEAM_DAY
+from .winner import (FEATURES, FIRST_TRAINING_SEASON, HISTORY, SELECTED, SELECTED_THROUGH, RaceModel, Settings,
+                     WinModel, add_outcomes, build_features)
 
 FIRST_SHOWN_SEASON = 2018
 WEB = Path(__file__).with_name("web")
@@ -63,7 +64,8 @@ def page_data(data, first_season=FIRST_SHOWN_SEASON):
     for (season, version), model in sorted(fitted.items()):
         models.setdefault(str(season), {})[version] = {
             "inputs": model.columns, "mean": model.mean.tolist(), "scale": model.scale.tolist(),
-            "weights": model.weights.tolist(), "sharpness": model.sharpness}
+            "weights": model.weights.tolist(), "sharpness": model.sharpness,
+            "race": {"sharpness": model.race_sharpness, "retirement": model.retirement}}
     shown = table.loc[table.season.isin(seasons)]
     return {
         "schema_version": 1, "status": "under active development",
@@ -76,16 +78,17 @@ def page_data(data, first_season=FIRST_SHOWN_SEASON):
                     for driver in sorted(set(features.driver_id[features.season.ge(seasons[0])]))},
         "teams": {team: data["team_names"][team]
                   for team in sorted(set(features.constructor_id[features.season.ge(seasons[0])]))},
+        "race": {"team_day": TEAM_DAY, "days": DAYS.tolist(), "day_weights": DAY_WEIGHTS.tolist(), "step": STEP},
         "models": models, "races": races,
         "check": _check(table, [season for season in seasons if season <= SELECTED_THROUGH], fitted),
         "last_shown": str(shown.event_id.max()),
     }
 
 
-def _fit(table, season, version):
+def _fit(table, season, version, kind=RaceModel):
     """Trained on earlier seasons only, like every forecast of that season."""
     columns, settings = VERSIONS[version]
-    return WinModel(columns, settings).fit(table.loc[table.season.between(FIRST_TRAINING_SEASON, season - 1)])
+    return kind(columns, settings).fit(table.loc[table.season.between(FIRST_TRAINING_SEASON, season - 1)])
 
 
 def _by_event(table, data):
@@ -116,7 +119,8 @@ def _check(table, seasons, fitted):
         chances = []
         for season in seasons:
             races = table.loc[table.season.eq(season)].reset_index(drop=True)
-            model = fitted.get((season, version)) or _fit(table, season, version)
+            # Only winning chances are compared, so the race itself is not needed.
+            model = fitted.get((season, version)) or _fit(table, season, version, WinModel)
             chances.append(model.predict(races).assign(won=races.won))
         chances = pd.concat(chances, ignore_index=True)
         favourites = chances.loc[chances.groupby("event_id").win_probability.idxmax()]

@@ -8,6 +8,8 @@
 
 The first run downloads the data (about 15 MB). Each run saves a new JSON and HTML report under `reports/winner/`. Add `--evaluate` to compare the saved report with the official result.
 
+The podium chances have since moved to [a simulated race](RACE_SIMULATION.md). The winning chances are the second model's and have not changed. All results on this page were measured before that move, so its podium scores are the second model's own.
+
 This page describes the second model. The first one and its results are in [the first win model](WIN_PROBABILITY_1.md). The code keeps it to compare with.
 
 **In short:** on 2018 to 2025 the second model gives slightly better percentages than the first one, most clearly for the exact top three in order. Its favourite before the race does not win more often. The 2026 test did not confirm the gain for the winner before the race. That test exposed a faulty input, which is now removed, so the current version still needs a clean test. The next one is the 2027 season.
@@ -41,7 +43,7 @@ F1DB lists the grid the race started from, after penalties and pit-lane starts. 
 
 ## Model
 
-Each driver gets one score, a weighted sum of the inputs. The chance of winning is the exponential of the score divided by the sum over the field, so each race adds up to 100%. The same rule picks second and third from the drivers who remain (a Plackett–Luce model). Podium chances are added up over every possible top three.
+Each driver gets one score, a weighted sum of the inputs. The chance of winning is the exponential of the score divided by the sum over the field, so each race adds up to 100%. The same rule picks second and third from the drivers who remain (a Plackett–Luce model). In the second model, podium chances were added up over every possible top three. Forecasts now take them from [the simulated race](RACE_SIMULATION.md).
 
 The weights are fitted by penalized maximum likelihood on all races since 2010. In-race refuelling ended after 2009, and earlier grids also reflect fuel loads. Many inputs overlap, so the penalty is stronger than in the first model. Each podium place then gets one sharpness factor, fitted on the training races, because the order of second and third is less predictable than the winner.
 

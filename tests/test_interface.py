@@ -12,7 +12,7 @@ from wearechecking import racelaps
 from wearechecking.cli import main
 from wearechecking.contracts import DataContractError
 from wearechecking.interface import STORED, VERSIONS, page_data, save_page
-from wearechecking.winner import HISTORY, WinModel, add_outcomes, build_features
+from wearechecking.winner import HISTORY, RaceModel, add_outcomes, build_features
 
 RUN = """
 const fs = require('fs'), vm = require('vm'), [folder, code] = process.argv.slice(1)
@@ -76,9 +76,9 @@ def test_page_and_python_give_the_same_chances(data, content, tmp_path):
     shown = in_browser(page, """F1_DATA.races.flatMap(race =>
       (race.upcoming ? ['weekend', 'grid_only'] : ['weekend', 'race']).map(version => [race.id, version, F1_MODEL.predict(
         F1_DATA.models[race.season][version],
-        race.entries.map((entry, i) => ({driver: entry.driver, slot: i + 1,
+        race.entries.map((entry, i) => ({driver: entry.driver, team: entry.team, slot: i + 1,
           values: Object.fromEntries(entry.inputs.map((value, k) => [F1_DATA.inputs[k], value]))})),
-        F1_DATA.groups)]))""")
+        F1_DATA.groups, F1_DATA.race)]))""")
     features = build_features(data, target=(FUTURE, 1))
     table, _ = add_outcomes(features, data["results"])
     # The page starts the next race with the cars in the order of its entries, and the driver may be moved from there.
@@ -88,7 +88,7 @@ def test_page_and_python_give_the_same_chances(data, content, tmp_path):
     assert len(shown) == 2 * (5 + 5 + 1)
     for event, version, entries in shown:
         columns, settings = VERSIONS[version]
-        model = WinModel(columns, settings).fit(table.loc[table.season < int(event[:4])])
+        model = RaceModel(columns, settings).fit(table.loc[table.season < int(event[:4])])
         race = rows if event.startswith(str(FUTURE)) else table.loc[table.event_id.eq(event)]
         expected = model.predict(race).set_index("driver_id")
         for entry in entries:
