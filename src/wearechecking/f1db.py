@@ -36,12 +36,12 @@ def fetch_archive(version=DEFAULT_VERSION, root=None):
     return save_archive("F1DB", "f1db", version, url, response.content, KNOWN_SHA256.get(version), ATTRIBUTION, root)
 
 
-def save_archive(source, kind, version, url, content, known_digest, attribution, root=None):
+def save_archive(source, kind, version, url, content, known_digest, attribution, root=None, name=None):
     """Keep a download unchanged under data/, with its address, time and checksum."""
     digest = sha256(content).hexdigest()
     if known_digest not in (None, digest):
         raise DataContractError(f"{source} {version} does not match its recorded checksum.")
-    now, name = datetime.now(timezone.utc), url.rsplit("/", 1)[-1]
+    now, name = datetime.now(timezone.utc), name or url.rsplit("/", 1)[-1]
     folder = (prepare_dirs(root) / "data" / kind /
               f'{version}-{now.strftime("%Y%m%dT%H%M%SZ")}-{uuid.uuid4().hex[:8]}')
     folder.mkdir(parents=True)
@@ -199,13 +199,19 @@ def load_archive(folder, first_season=2008):
 
 
 def entry_list(data, event):
-    """The starting grid when it is known, otherwise the season's entered drivers."""
+    """The starting grid when it is known, then the drivers of the last session, then the season's list."""
     grid = data["grid"].loc[data["grid"].event_id.eq(event.event_id)]
     if len(grid):
         return grid, "starting grid"
+    if event.event_id in data.get("lineups", {}):
+        return data["lineups"][event.event_id], "last session before qualifying"
     entrants = data["entrants"].loc[data["entrants"].year.eq(event.season)]
-    listed = entrants.rounds.isna() | entrants.rounds.astype(str).str.split(";").map(
-        lambda rounds: str(event.round) in rounds)
+    rounds = entrants.rounds.map(lambda text: None if pd.isna(text) else {int(n) for n in str(text).split(";")})
+    listed = rounds.map(lambda known: known is None or event.round in known)
+    if not listed.any():
+        # During a season F1DB lists the rounds that were raced. The next race starts from the last one.
+        earlier = [n for known in rounds.dropna() for n in known if n < event.round]
+        listed = rounds.map(lambda known: bool(earlier) and max(earlier) in known)
     entrants = entrants.loc[listed].drop_duplicates("driver_id")
     if entrants.empty:
         raise DataContractError(f"No entries are published for {event.event_id} in this F1DB release.")

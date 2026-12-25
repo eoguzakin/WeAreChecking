@@ -10,6 +10,7 @@ import uuid
 import webbrowser
 
 import pandas as pd
+import requests
 
 from .contracts import DataContractError
 from .paths import prepare_dirs
@@ -96,6 +97,13 @@ def _downloaded(folder, find, fetch, name, version, root):
         return fetch(root=root)
 
 
+def _with_live_practice(data, event, root):
+    """This weekend's practice from OpenF1, while F1DB does not have it yet."""
+    from .openf1 import add_practice, fetch_practice
+    print("Downloading this weekend's practice from OpenF1", flush=True)
+    return add_practice(data, fetch_practice(event, root))
+
+
 def _win_probability(args, root):
     from .f1db import fetch_archive, latest_archive
     from .racelaps import fetch_race_laps, latest_race_laps, load_data
@@ -150,7 +158,14 @@ def _win_probability(args, root):
         return
     data = load_data(archive, laps)
     if args.command == "app":
-        from .interface import page_data, save_page
+        from .interface import next_event, page_data, save_page
+        event = next_event(data)
+        # Practice starts at most three days before a race.
+        if event is not None and pd.Timestamp(event.date) - pd.Timestamp.now() < pd.Timedelta(days=3):
+            try:
+                data = _with_live_practice(data, event, root)
+            except (DataContractError, requests.RequestException) as exc:
+                print(f"No practice on the page: {exc}")
         print("Building the page", flush=True)
         content = page_data(data)
         page, last = save_page(content, root), content["races"][-1]
@@ -161,6 +176,11 @@ def _win_probability(args, root):
             webbrowser.open(page.as_uri())
         return
     from .winner import evaluate_forecast, forecast_race, percent, save_forecast
+    if args.before == "qualifying":
+        events = data["events"]
+        event = events.loc[events.season.eq(args.year) & events["round"].eq(args.round_number)]
+        if len(event) and not data["practice"].event_id.eq(event.event_id.iloc[0]).any():
+            data = _with_live_practice(data, event.iloc[0], root)
     report = forecast_race(data, args.year, args.round_number, args.before)
     folder = save_forecast(report, root)
     table = pd.DataFrame(report["ranking"])

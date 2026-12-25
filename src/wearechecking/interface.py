@@ -11,6 +11,7 @@ from .contracts import DataContractError
 from .f1db import ATTRIBUTION
 from .paths import prepare_dirs
 from .racelaps import ATTRIBUTION as LAPS_ATTRIBUTION
+from .openf1 import ATTRIBUTION as OPENF1_ATTRIBUTION
 from .race import DAY_WEIGHTS, DAYS, STEP, TEAM_DAY
 from .winner import (DISCOUNTED, FEATURES, FIRST_TRAINING_SEASON, HISTORY, SELECTED, SELECTED_THROUGH, RaceModel, Settings,
                      WinModel, add_outcomes, build_features)
@@ -21,15 +22,19 @@ WEB = Path(__file__).with_name("web")
 # Its penalty was chosen like the others: lowest winner log loss on 2014 to 2025.
 GRID_INPUTS = ["log_grid", "grid", "pole"]
 VERSIONS = {"weekend": (FEATURES["weekend"], SELECTED["weekend"]), "race": (FEATURES["race"], SELECTED["race"]),
+            "qualifying": (FEATURES["qualifying"], SELECTED["qualifying"]),
             "grid_only": (HISTORY + GRID_INPUTS, Settings(3, 100.0))}
 # The page works out the grid inputs itself, because the grid can be changed there.
 # What is known before a weekend comes first, because the next race has only that.
 BEFORE_WEEKEND = list(dict.fromkeys(HISTORY + FEATURES["weekend"]))
 STORED = BEFORE_WEEKEND + [name for name in FEATURES["race"] if name not in BEFORE_WEEKEND + GRID_INPUTS]
+# The next race gets these once its practice is known.
+AFTER_PRACTICE = BEFORE_WEEKEND + [name for name in FEATURES["qualifying"] if name not in BEFORE_WEEKEND]
 GROUPS = [
     ("Starting grid", GRID_INPUTS),
     ("Qualifying this weekend", ["qualifying_gap", "scaled_qualifying_gap"]),
     ("Practice this weekend", ["practice_before_race", "best_before_race", "last_before_race"]),
+    ("Practice this weekend", [name for name in FEATURES["qualifying"] if name not in BEFORE_WEEKEND]),
     ("Race pace in earlier races", ["driver_race_pace", "team_race_pace", "driver_race_pace_long",
                                     "team_race_pace_long"]),
     ("Qualifying pace in earlier races", ["driver_pace", "team_pace"]),
@@ -59,9 +64,11 @@ def page_data(data, first_season=FIRST_SHOWN_SEASON):
     races = [_race(event, rows, data) for event, rows in _by_event(table.loc[table.season.isin(seasons)], data)]
     if upcoming is not None:
         entries = features.loc[features.event_id.eq(upcoming.event_id)]
-        for version in ("weekend", "grid_only"):
+        held = set(data["practice"].session[data["practice"].event_id.eq(upcoming.event_id)])
+        sessions = [session for session in ("FP1", "FP2", "FP3", "SQ") if session in held]
+        for version in ("weekend", "grid_only", *(["qualifying"] if sessions else [])):
             fitted[int(upcoming.season), version] = _fit(table, int(upcoming.season), version)
-        races.append(_race(upcoming, entries, data, upcoming=True))
+        races.append(_race(upcoming, entries, data, sessions))
     models = {}
     for (season, version), model in sorted(fitted.items()):
         models.setdefault(str(season), {})[version] = {
@@ -74,7 +81,9 @@ def page_data(data, first_season=FIRST_SHOWN_SEASON):
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "sources": [{"name": "F1DB", "version": data["manifest"]["version"], "attribution": ATTRIBUTION},
                     {"name": "RaceData", "version": data["laps_manifest"]["version"],
-                     "attribution": LAPS_ATTRIBUTION}],
+                     "attribution": LAPS_ATTRIBUTION},
+                    *([{"name": "OpenF1", "version": data["openf1_manifest"]["observed_at"],
+                        "attribution": OPENF1_ATTRIBUTION}] if "openf1_manifest" in data else [])],
         "inputs": STORED, "groups": [{"name": name, "inputs": inputs} for name, inputs in GROUPS]
         + [{"name": name, "inputs": [DISCOUNTED[column] for column in inputs]}
            for name, inputs in GROUPS if set(inputs) <= set(DISCOUNTED)],
@@ -101,8 +110,10 @@ def _by_event(table, data):
         yield events.loc[event_id], rows.sort_values("grid")
 
 
-def _race(event, rows, data, upcoming=False):
-    known = [name for name in STORED if not upcoming or name in BEFORE_WEEKEND]
+def _race(event, rows, data, sessions=None):
+    """A past race, or with `sessions` the next one: the practice sessions that are known, if any."""
+    upcoming = sessions is not None
+    known = STORED if not upcoming else AFTER_PRACTICE if sessions else BEFORE_WEEKEND
     entries = []
     for row in rows.itertuples():
         entry = {"driver": row.driver_id, "team": row.constructor_id,
@@ -111,7 +122,8 @@ def _race(event, rows, data, upcoming=False):
             entry.update(grid=int(row.grid), finish=int(row.position) if row.classified else None)
         entries.append(entry)
     return {"id": event.event_id, "season": int(event.season), "round": int(event["round"]),
-            "name": event.grand_prix, "date": event.date, "upcoming": upcoming, "entries": entries}
+            "name": event.grand_prix, "date": event.date, "upcoming": upcoming, "entries": entries,
+            **({"inputs": known, "practice": sessions} if sessions else {})}
 
 
 def _check(table, seasons, fitted):

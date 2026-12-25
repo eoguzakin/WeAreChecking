@@ -86,12 +86,17 @@ def practice_pace(laps, data, season):
         event = event.iloc[0]
         early = [n for n in (1, 2, 3) if event[f"FP{n}_before_qualifying"]]
         known = weekend.loc[weekend.session.isin(early)].merge(drivers.loc[drivers.event_id == event.event_id], on="code")
-        # The second session is where teams rehearse the race.
-        pace = pd.concat([long_run_pace(known.loc[known.session == 2]), one_lap_pace(known)], axis=1)
-        rows.append(pace.rename_axis("driver_id").reset_index().assign(event_id=event.event_id))
+        rows.append(weekend_pace(known, event.event_id))
     if not rows:
         raise DataContractError(f"No {season} practice laps match a race in this F1DB release.")
-    return pd.concat(rows, ignore_index=True)[COLUMNS].sort_values(["event_id", "driver_id"], ignore_index=True)
+    return pd.concat(rows, ignore_index=True).sort_values(["event_id", "driver_id"], ignore_index=True)
+
+
+def weekend_pace(laps, event_id):
+    """Both numbers for every driver of one weekend."""
+    # The second session is where teams rehearse the race.
+    pace = pd.concat([long_run_pace(laps.loc[laps.session == 2]), one_lap_pace(laps)], axis=1)
+    return pace.rename_axis("driver_id").reset_index().assign(event_id=event_id)[COLUMNS]
 
 
 def _dry_laps(laps):

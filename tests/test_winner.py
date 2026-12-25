@@ -241,7 +241,7 @@ def test_race_that_has_not_happened_uses_the_entry_list(data):
     assert {row["driver_id"] for row in report["ranking"]} == set(TEAMS)
     with pytest.raises(DataContractError, match="starting grid is not"):
         forecast_race(data, FUTURE, 1, "race")
-    with pytest.raises(DataContractError, match="Practice results are not"):
+    with pytest.raises(DataContractError, match="no practice results"):
         forecast_race(data, FUTURE, 1, "qualifying")
     with pytest.raises(DataContractError, match="no race"):
         forecast_race(data, 2015, 99)

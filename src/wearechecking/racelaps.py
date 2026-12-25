@@ -68,12 +68,12 @@ def match_drivers(drivers, data):
     """RaceData number to F1DB ID. Same birth date, and the surname is part of the F1DB name."""
     known = pd.DataFrame({"born": pd.Series(data["driver_births"]), "name": pd.Series(data["driver_names"])})
     pairs = drivers.merge(known.rename_axis("driver_id").reset_index(), left_on="dob", right_on="born")
-    same = [_letters(surname) in _letters(name) or _letters(name.split()[-1]) in _letters(surname)
+    same = [letters(surname) in letters(name) or letters(name.split()[-1]) in letters(surname)
             for surname, name in zip(pairs.surname, pairs.name)]
     return pairs.loc[same].drop_duplicates("driverId").set_index("driverId").driver_id.to_dict()
 
 
-def _letters(text):
+def letters(text):
     plain = unicodedata.normalize("NFKD", str(text)).encode("ascii", "ignore").decode()
     return re.sub("[^a-z]", "", plain.lower())
 
