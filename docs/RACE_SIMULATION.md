@@ -1,11 +1,11 @@
-# Podium chances from a simulated race
+# The current model: a simulated race and a rule-change discount
 
 **Under active development.** The [win model](WIN_PROBABILITY.md) gives every driver a score and a chance to win. The podium chances come from a race between those cars, in which two things can happen that the win formula leaves out:
 
 - **Any car can retire.** The rate is the share of starters not classified in the last three training seasons, the same for everyone. Past retirements say almost nothing about who retires next: separate rates per driver and team sorted the cars barely better than a coin toss.
 - **Team-mates share good and bad days.** Each team gets one random shift per race, for both cars.
 
-The winning chances, the favourite and the predicted order are exactly those of the win model.
+The winning chances, the favourite and the predicted order come from the win model, without the race.
 
 ## How it is worked out
 
@@ -23,17 +23,34 @@ A podium chance is never shown below the winning chance. The two come from diffe
 
 ## Results
 
-Every season is predicted from earlier seasons only, with the settings of the win model. Differences are the new podium minus the second model's own, with 95% intervals from resampling races. Negative is better.
+Every season is predicted from earlier seasons only, with the settings of the win model. Differences are the current model, with the discount described below, minus the second model, with 95% intervals from resampling races. Negative is better.
 
 | Log loss of the exact top three | 2014 to 2017, 79 races | 2018 to 2024, 149 races |
 | --- | ---: | ---: |
-| Before the weekend | −0.144 (−0.272 to −0.032) | −0.072 (−0.145 to 0.000) |
-| Before qualifying | −0.181 (−0.377 to −0.032) | −0.113 (−0.203 to −0.029) |
+| Before the weekend | −0.179 (−0.308 to −0.062) | −0.072 (−0.146 to 0.002) |
+| Before qualifying | −0.198 (−0.393 to −0.052) | −0.112 (−0.200 to −0.029) |
 | Before the race | −0.280 (−0.476 to −0.103) | −0.209 (−0.304 to −0.119) |
 
 The gain for each driver's podium percentage is small. Before the race, the podium Brier score went from 0.0651 to 0.0637 over all 228 races, a change of −0.0013 (−0.0023 to −0.0004). Before the weekend it is not settled.
 
 The [full report](evaluation/race_simulation.json) has every number.
+
+## After a rule change
+
+A large rule change shuffles the cars, so last season's pace misleads the model in the first races. In the seasons 2014, 2017, 2022 and 2026, qualifying and race pace from the year before therefore counts half as much. This applies before the weekend and before qualifying. Once the grid is known it makes no difference, so that forecast does not use it.
+
+First five races of 2014, 2017 and 2022, 15 races, with the discount minus without it:
+
+| | Winner log loss | Exact top three |
+| --- | ---: | ---: |
+| Before the weekend | −0.082 (−0.145 to −0.017) | −0.169 (−0.272 to −0.053) |
+| Before qualifying | −0.016 (−0.070 to 0.044) | −0.110 (−0.177 to −0.036) |
+
+**2027 is not on the list.** Its [engine rules](https://www.grandprix.com/news/f1-agrees-gradual-engine-rule-changes-for-2027-and-2028.html) move power from electric to combustion: 420 kW instead of 400 from the engine, and at most 300 kW instead of 350 from the battery. They were ratified in June 2026 as a step [without drastic hardware or chassis changes](https://www.motorsport.com/f1/news/f1-revisits-wet-weather-boost-mode-as-fia-ratifies-rule-changes/10832642/). After two smaller changes, 2019 and 2021, the discount made the winner forecast a little worse in the first five races: +0.022 (−0.004 to 0.047) before the weekend and +0.020 (0.003 to 0.038) before qualifying. That is only 10 races, and which changes count as large is a judgement. To change it, edit `RULE_CHANGES` in `winner.py` before the first race of 2027.
+
+## Tried and left out: learning from six places
+
+A training study found that learning from the first six finishers instead of three improved the exact top three. The simulated race already brings that gain. On all 228 races before the race, six places changed the exact top three by −0.030 (−0.050 to −0.010) without the simulation, and by −0.003 (−0.017 to 0.012) with it. The winner did not change clearly at any cutoff either, so the model still learns from three.
 
 ## Limits
 

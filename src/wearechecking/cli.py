@@ -78,7 +78,7 @@ def _parser():
     entry.add_argument("--laps", type=Path, help=f"Lap time folder. Default: version {DEFAULT_REVISION[:7]}.")
     entry.add_argument("--test-year", type=int, default=2026)
     entry.add_argument("--development-only", action="store_true", help="Do not read the test season.")
-    entry = sub.add_parser("race-benchmark", help="Compare the podium chances with and without the simulated race.")
+    entry = sub.add_parser("race-benchmark", help="Compare the current model with the second one on 2014 to 2024.")
     entry.add_argument("--archive", type=Path, help=f"F1DB folder. Default: release {DEFAULT_VERSION}.")
     entry.add_argument("--laps", type=Path, help=f"Lap time folder. Default: version {DEFAULT_REVISION[:7]}.")
     return parser
@@ -129,10 +129,10 @@ def _win_probability(args, root):
         folder, report = race_benchmark(archive, laps, root)
         for before, periods in report["stages"].items():
             for period, part in periods.items():
-                new, old, gap = part["model"], part["second_model"], part["model_minus_second_model"]
+                new, old, gap = part["model"], part["second_model"], part["model_minus"]["second_model"]
                 for name, metric in (("exact top three", "podium_order_log_loss"), ("winner", "log_loss")):
                     low, high = gap[metric]["bootstrap_95_interval"]
-                    print(f"before {before:10} {period} {new['races']:3} races  {name:15} {new[metric]:.3f}, "
+                    print(f"before {before:10} {period:32} {new['races']:3} races  {name:15} {new[metric]:.3f}, "
                           f"second model {old[metric]:.3f}. 95% interval {low:+.3f} to {high:+.3f}")
         print(f"Saved benchmark: {folder}")
         return

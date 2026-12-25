@@ -11,7 +11,7 @@ from f1db_sample import FUTURE, TEAMS, release_tables, save_both
 from wearechecking import racelaps
 from wearechecking.cli import main
 from wearechecking.contracts import DataContractError
-from wearechecking.interface import STORED, VERSIONS, page_data, save_page
+from wearechecking.interface import BEFORE_WEEKEND, STORED, VERSIONS, page_data, save_page
 from wearechecking.winner import HISTORY, RaceModel, add_outcomes, build_features
 
 RUN = """
@@ -49,7 +49,8 @@ def test_next_race_holds_only_what_is_known_before_it(content):
     assert race["upcoming"] and race["id"] == f"{FUTURE}-01" and race["name"] == "Synthetic 1 Grand Prix"
     assert {entry["driver"] for entry in race["entries"]} == set(TEAMS)
     assert all(set(entry) == {"driver", "team", "inputs"} for entry in race["entries"])
-    assert {len(entry["inputs"]) for entry in race["entries"]} == {len(HISTORY)} and STORED[:len(HISTORY)] == HISTORY
+    assert {len(entry["inputs"]) for entry in race["entries"]} == {len(BEFORE_WEEKEND)}
+    assert STORED[:len(BEFORE_WEEKEND)] == BEFORE_WEEKEND and set(HISTORY) <= set(BEFORE_WEEKEND)
     assert [race["upcoming"] for race in content["races"]].count(True) == 1
 
 
@@ -96,6 +97,8 @@ def test_page_and_python_give_the_same_chances(data, content, tmp_path):
             assert entry["win"] == pytest.approx(row.win_probability, abs=2e-4), (event, version)
             assert entry["podium"] == pytest.approx(row.podium_probability, abs=2e-4), (event, version)
             assert all(reason["factor"] > 0 for reason in entry["reasons"])
+            assert {"Race pace in earlier races", "Qualifying pace in earlier races"} <= {
+                reason["name"] for reason in entry["reasons"]}
 
 
 @needs_node

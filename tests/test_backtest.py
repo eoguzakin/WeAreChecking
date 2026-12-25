@@ -10,8 +10,8 @@ from f1db_sample import release_tables, save_both
 from wearechecking import backtest, f1db, racelaps
 from wearechecking.contracts import DataContractError
 from wearechecking.racelaps import load_data
-from wearechecking.winner import (FEATURES, FIRST_FEATURES, FIRST_SELECTED, SELECTED, SELECTED_THROUGH, Settings,
-                                  add_outcomes, build_features)
+from wearechecking.winner import (FEATURES, FIRST_FEATURES, FIRST_SELECTED, RULE_CHANGES, SECOND_FEATURES, SELECTED,
+                                  SELECTED_THROUGH, Settings, add_outcomes, build_features)
 
 
 @pytest.fixture
@@ -90,8 +90,12 @@ def test_forecasts_use_the_settings_that_were_tested():
     assert report["protocol"]["test_season"] == SELECTED_THROUGH + 1
     assert report["source"]["sha256"] == f1db.KNOWN_SHA256[report["source"]["version"]]
     assert report["laps_source"]["sha256"] == racelaps.KNOWN_SHA256[report["laps_source"]["version"]]
-    assert {name: stage["features"] for name, stage in report["stages"].items()} == FEATURES
+    assert {name: stage["features"] for name, stage in report["stages"].items()} == SECOND_FEATURES
     assert {name: Settings(**stage["settings_for_test"]) for name, stage in report["stages"].items()} == SELECTED
+    current = published("race_simulation.json")
+    assert current["features"] == FEATURES and current["clean_test"] is False
+    assert current["rule_changes"] == sorted(season for season in RULE_CHANGES if season <= 2024)
+    assert {name: Settings(**chosen) for name, chosen in current["settings"].items()} == SELECTED
 
 
 def test_first_model_stays_as_it_was_published():

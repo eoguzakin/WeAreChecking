@@ -88,6 +88,8 @@ def test_benchmark_drops_later_seasons_first(tmp_path, monkeypatch):
         return build_features(data, *args, **kwargs)
     monkeypatch.setattr(backtest, "build_features", spy)
     _, report = backtest.race_benchmark(*save_both(tmp_path / "a", release_tables()), root=tmp_path)
+    first = "rule-change seasons, rounds 1-5"
+    assert all(periods.pop(first)["model"]["races"] == 5 for periods in report["stages"].values())  # 2014 only.
     assert set(seen) == {"2015-05"} and set(report["stages"]) == {"weekend", "qualifying", "race"}
     for periods in report["stages"].values():
         assert {name: part["model"]["races"] for name, part in periods.items()} == {
