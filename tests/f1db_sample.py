@@ -63,7 +63,10 @@ def release_tables(seasons=range(2010, 2017), races=5, seed=7):
     tables = {full: pd.DataFrame(out[short]) for short, full in names.items()}
     people = [*TEAMS, "tester"]
     tables["drivers"] = pd.DataFrame({"id": people, "name": [f"Driver {d.upper()}" for d in people],
+                                      "lastName": [d.upper() for d in people], "abbreviation": [f"{d:X<3}".upper() for d in people],
                                       "dateOfBirth": [BORN[d] for d in people]})
+    tables["grands-prix"] = pd.DataFrame({"id": [f"race-{i}" for i in range(1, races + 1)],
+                                          "fullName": [f"Synthetic {i} Grand Prix" for i in range(1, races + 1)]})
     tables["constructors"] = pd.DataFrame({"id": ["red", "blue", "green", "old-grey", "new-grey"],
                                            "name": ["Red", "Blue", "Green", "Old <Grey>", "New <Grey>"]})
     tables["constructors-chronology"] = pd.DataFrame(

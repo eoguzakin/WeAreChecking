@@ -1,7 +1,7 @@
 # Project status
 
 **First draft complete. Under active development.**
-First draft verified: 5 November 2026. Win probabilities verified: 24 December 2026.
+First draft verified: 5 November 2026. Win probabilities verified: 24 December 2026. Predictor page verified: 25 December 2026.
 
 ## Delivered
 
@@ -33,6 +33,14 @@ The initial trained model does not beat the qualifying-order baseline on held-ou
 - 97 Python tests passed. The first model's published 2026 scores are reproduced exactly by the new code.
 - Notebooks passed the structure check only, for the same reason as above. Not run on Windows yet.
 
+## Predictor page — 25 December 2026
+
+- One command builds a page with the win model inside it: every race since 2018 and the next one, a starting grid you can change by hand, and the reasons behind each chance. See [the predictor page](PREDICTOR_PAGE.md).
+- For the next race a new version of the model uses the grid order without lap times. On 2018 to 2025 it did almost as well as the full model. 2026 was not used to judge it.
+- The page and the Python model give the same chances: 7,924 driver forecasts compared, largest difference 0.004 percentage points.
+- 103 Python tests and 6 dashboard tests passed. The new tests failed as they should for seven mistakes planted on purpose.
+- Checked in Chromium on Linux, in light and dark, at desktop and phone width, with mouse, keyboard and touch. Not run on Windows yet.
+
 ## Verification of the first draft
 
 - 37 local regression tests passed.
@@ -48,7 +56,7 @@ The initial trained model does not beat the qualifying-order baseline on held-ou
 - Multi-session weights are heuristic and not backtested.
 - News ingestion is manual; no automatic crawler or unattended refresh.
 - Circuit geometry, tyre degradation, forecast weather and retirement risk remain planned.
-- Win probabilities for a race still to come work only before the weekend, because F1DB publishes after each race.
+- F1DB publishes after each race. For a race still to come, the `winner` command works only before the weekend, and the grid has to be entered by hand on the predictor page.
 - Driver/event behavior has synthetic regression coverage; it is not evidence of performance on rare real-world incidents.
 - CI configuration is included. Local checks are reported separately from remote CI.
 

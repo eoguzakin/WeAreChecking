@@ -111,7 +111,7 @@ def _event_frame(races):
         "season": races.year, "round": races["round"], "date": races.date,
         "start_utc": pd.to_datetime(races.date + "T" + races.time.astype("string") + "Z",
                                     utc=True, errors="coerce"),
-        "event_name": races.officialName, "circuit_id": races.circuitId,
+        "event_name": races.officialName, "grand_prix": races.grandPrixId, "circuit_id": races.circuitId,
         "qualifying_utc": _session_start(races, "qualifying"),
         "sprint_weekend": races.sprintQualifyingFormat.notna() | races.qualifyingFormat.eq("SPRINT_RACE")})
     for code, prefix in PRACTICE.items():
@@ -142,7 +142,8 @@ def load_archive(folder, first_season=2008):
                 "FP3": "races-free-practice-3-results", "SQ": "races-sprint-qualifying-results"}
     raw = _read_tables(target, [
         "races", "races-starting-grid-positions", "races-qualifying-results", "races-race-results",
-        "seasons-entrants-drivers", "drivers", "constructors", "constructors-chronology", *sessions.values()])
+        "seasons-entrants-drivers", "drivers", "constructors", "constructors-chronology", "grands-prix",
+        *sessions.values()])
     # A renamed team keeps its history: Force India, Racing Point and Aston Martin are one entry.
     chain = raw["constructors-chronology"].sort_values("positionDisplayOrder")
     lineage = chain.groupby("parentConstructorId").constructorId.last().to_dict()
@@ -181,6 +182,8 @@ def load_archive(folder, first_season=2008):
     entrants = rows("seasons-entrants-drivers")
     entrants = entrants.loc[~entrants.testDriver.astype(bool)]
     events = _event_frame(raw["races"])
+    events["grand_prix"] = events.grand_prix.map(raw["grands-prix"].set_index("id").fullName)
+    people = raw["drivers"].set_index("id")
     return {
         "manifest": manifest,
         "events": events.loc[events.season >= first_season].reset_index(drop=True),
@@ -189,8 +192,8 @@ def load_archive(folder, first_season=2008):
         "practice": pd.concat(laps, ignore_index=True).dropna(subset=["gap"]),
         "results": results[identity + ["position", "classified", "points"]],
         "entrants": entrants[["year", "driver_id", "team_id", "constructor_id", "rounds"]],
-        "driver_names": raw["drivers"].set_index("id")["name"].to_dict(),
-        "driver_births": raw["drivers"].set_index("id").dateOfBirth.to_dict(),
+        "driver_names": people["name"].to_dict(), "surnames": people.lastName.to_dict(),
+        "codes": people.abbreviation.to_dict(), "driver_births": people.dateOfBirth.to_dict(),
         "team_names": raw["constructors"].set_index("id")["name"].to_dict(),
     }
 
