@@ -27,6 +27,7 @@ The command uses the F1DB release and the lap times you downloaded last, and dow
 - **Before the weekend:** the same chances as `winner --before weekend`.
 - **With the starting grid, past races:** the same chances as `winner --before race`, with the real practice and qualifying times. If you change the grid, only the grid changes.
 - **With the starting grid, next race:** chances from the version described below. The cars first stand in forecast order, which is an example and not a predicted grid.
+- **Podium:** the chance from [a race with retirements and shared team days](RACE_SIMULATION.md). The page works it out again whenever you move a car.
 - **Reasons:** ×2 means twice the chance of an average driver in that race, if nothing else were different. The inputs overlap, so read the bars together.
 
 Past races are worked out afterwards, each with weights from earlier seasons only. They are not forecasts that were published at the time.
@@ -40,7 +41,7 @@ A grid set by hand comes without lap times. So this version uses the nine inputs
 | Before the race | Grid order only | Full model | Difference (95% interval) |
 | --- | ---: | ---: | ---: |
 | Winner log loss (lower is better) | 1.203 | 1.188 | +0.015 (−0.024 to 0.056) |
-| Log loss of the exact top three | 4.598 | 4.596 | +0.002 (−0.072 to 0.077) |
+| Log loss of the exact top three, before the simulated race was added | 4.598 | 4.596 | +0.002 (−0.072 to 0.077) |
 | Races won by the favourite | 94 | 95 | |
 
 Both versions were designed on these seasons, so the numbers are optimistic. This version was not scored on 2026, which is no longer a clean test. The next one is the 2027 season.

@@ -11,8 +11,8 @@ from .contracts import DataContractError
 from .f1db import ATTRIBUTION
 from .paths import prepare_dirs
 from .racelaps import ATTRIBUTION as LAPS_ATTRIBUTION, load_data
-from .winner import (FEATURES, FIRST_FEATURES, FIRST_SELECTED, FIRST_TRAINING_SEASON, SEEN_THROUGH, Settings,
-                     WinModel, add_outcomes, build_features, source_record)
+from .winner import (FEATURES, FIRST_FEATURES, FIRST_SELECTED, FIRST_TRAINING_SEASON, SEEN_THROUGH, SELECTED,
+                     RaceModel, Settings, WinModel, add_outcomes, build_features, source_record)
 
 # The first model did best with three places at every cutoff, so only the penalty is chosen.
 CANDIDATES = [Settings(3, penalty) for penalty in (10.0, 30.0, 100.0, 300.0)]
@@ -26,15 +26,17 @@ BASELINES = {
 }
 BASELINE_SETTINGS = Settings(places=1, penalty=1.0)
 BINS = [0, 0.01, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0]
+# The race model was designed on these seasons, and 2025 and later were never scored with it.
+RACE_PERIODS = [(2014, 2017), (2018, 2024)]
 METRICS = ["log_loss", "podium_order_log_loss", "podium_brier", "position_mae"]
 
 
-def predict_season(table, season, columns, settings):
+def predict_season(table, season, columns, settings, kind=WinModel):
     train = table.loc[table.season.between(FIRST_TRAINING_SEASON, season - 1)]
     test = table.loc[table.season.eq(season)].reset_index(drop=True)
     if train.empty or test.empty:
         raise DataContractError(f"Season {season} needs both earlier races and its own races.")
-    model = WinModel(columns, settings).fit(train)
+    model = kind(columns, settings).fit(train)
     prediction = model.predict(test).join(test[["season", "sprint_weekend", "won", "podium", "position"]])
     return prediction.assign(podium_order_loss=prediction.event_id.map(model.podium_order_loss(test)))
 
@@ -201,6 +203,44 @@ class Backtest:
         return rows
 
 
+def _save(report, name, root):
+    token = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
+    folder = prepare_dirs(root) / "reports" / name / token
+    folder.mkdir(parents=True)
+    (folder / "benchmark.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
+    return folder
+
+
+def race_benchmark(archive, laps, root=None):
+    """The model with the race against the one without it. Later seasons are dropped before anything is computed."""
+    data = load_data(archive, laps)
+    last = RACE_PERIODS[-1][1]
+    for name in ("events", "grid", "qualifying", "practice", "results", "race_pace"):
+        data[name] = data[name].loc[data[name].event_id.str[:4].astype(int) <= last]
+    table, _ = add_outcomes(build_features(data), data["results"])
+    stages = {}
+    for before in FEATURES:
+        def scores(columns, kind):
+            return pd.concat([race_scores(predict_season(table, season, columns, SELECTED[before], kind))
+                              for first, end in RACE_PERIODS for season in range(first, end + 1)])
+        new, old = scores(FEATURES[before], RaceModel), scores(FEATURES[before], WinModel)
+        stages[before] = {}
+        for first, end in [*RACE_PERIODS, (RACE_PERIODS[0][0], last)]:
+            rows = new.season.between(first, end)
+            stages[before][f"{first}-{end}"] = {
+                "model": summary(new[rows]), "second_model": summary(old[rows]),
+                "model_minus_second_model": {metric: paired(new[rows], old[rows], metric) for metric in METRICS}}
+    report = {
+        "schema_version": 1, "status": "under active development", "mode": "reconstructed",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "source": source_record(data["manifest"]), "laps_source": source_record(data["laps_manifest"]),
+        "attribution": f"{ATTRIBUTION} {LAPS_ATTRIBUTION}", "clean_test": False,
+        "training": f"every season from {FIRST_TRAINING_SEASON} to the one before the predicted season",
+        "features": FEATURES, "settings": {name: asdict(chosen) for name, chosen in SELECTED.items()},
+        "stages": stages}
+    return _save(report, "race-benchmarks", root), report
+
+
 def win_benchmark(archive, laps, test_season=2026, development_only=False, root=None):
     """Report earlier seasons first. Settings for the test season are chosen before it."""
     if test_season <= FIRST_REPORTED_SEASON:
@@ -254,9 +294,6 @@ def win_benchmark(archive, laps, test_season=2026, development_only=False, root=
             "Rosters before qualifying are taken from the later starting grid.",
             "The bootstrap treats races as independent; form carries over between races.",
             "No weather, tyre, upgrade, injury or team-order information."]}
-    token = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
-    folder = prepare_dirs(root) / "reports/win-benchmarks" / token
-    folder.mkdir(parents=True)
-    (folder / "benchmark.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
+    folder = _save(report, "win-benchmarks", root)
     pd.concat(predictions, ignore_index=True).to_csv(folder / "predictions.csv", index=False)
     return folder, report

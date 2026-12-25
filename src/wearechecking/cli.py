@@ -78,6 +78,9 @@ def _parser():
     entry.add_argument("--laps", type=Path, help=f"Lap time folder. Default: version {DEFAULT_REVISION[:7]}.")
     entry.add_argument("--test-year", type=int, default=2026)
     entry.add_argument("--development-only", action="store_true", help="Do not read the test season.")
+    entry = sub.add_parser("race-benchmark", help="Compare the podium chances with and without the simulated race.")
+    entry.add_argument("--archive", type=Path, help=f"F1DB folder. Default: release {DEFAULT_VERSION}.")
+    entry.add_argument("--laps", type=Path, help=f"Lap time folder. Default: version {DEFAULT_REVISION[:7]}.")
     return parser
 
 
@@ -100,7 +103,7 @@ def _win_probability(args, root):
         print(fetch_race_laps(args.revision, root))
         return
     # The published test belongs to fixed versions. Predictions use whatever was downloaded last.
-    pinned = args.command == "win-benchmark"
+    pinned = args.command in ("win-benchmark", "race-benchmark")
     archive = _downloaded(args.archive, latest_archive, fetch_archive, f"F1DB {DEFAULT_VERSION}",
                           DEFAULT_VERSION if pinned else None, root)
     laps = _downloaded(args.laps, latest_race_laps, fetch_race_laps, "race lap times",
@@ -119,6 +122,18 @@ def _win_probability(args, root):
                           f'{part["model"]["log_loss"]:.3f}, first model {part["first_model"]["log_loss"]:.3f}, '
                           f'baseline {part["baseline"]["log_loss"]:.3f}. '
                           f'Model minus first model, 95% interval {low:+.3f} to {high:+.3f}')
+        print(f"Saved benchmark: {folder}")
+        return
+    if args.command == "race-benchmark":
+        from .backtest import race_benchmark
+        folder, report = race_benchmark(archive, laps, root)
+        for before, periods in report["stages"].items():
+            for period, part in periods.items():
+                new, old, gap = part["model"], part["second_model"], part["model_minus_second_model"]
+                for name, metric in (("exact top three", "podium_order_log_loss"), ("winner", "log_loss")):
+                    low, high = gap[metric]["bootstrap_95_interval"]
+                    print(f"before {before:10} {period} {new['races']:3} races  {name:15} {new[metric]:.3f}, "
+                          f"second model {old[metric]:.3f}. 95% interval {low:+.3f} to {high:+.3f}")
         print(f"Saved benchmark: {folder}")
         return
     data = load_data(archive, laps)
@@ -155,7 +170,7 @@ def _run(args, root):
             print(f"{name}: {version(name)}")
         print("Environment ready. Status: under active development.")
         return
-    if args.command in ("f1db", "racelaps", "winner", "app", "win-benchmark"):
+    if args.command in ("f1db", "racelaps", "winner", "app", "win-benchmark", "race-benchmark"):
         _win_probability(args, root)
         return
     if args.command in ("history", "benchmark", "forecast", "race"):

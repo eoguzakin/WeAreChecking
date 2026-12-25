@@ -104,7 +104,8 @@ For a sprint weekend, download that weekend and supply its own entry file. The s
 - [START_HERE.md](START_HERE.md): installation and the complete workflow.
 - [notebooks/](notebooks/): data exploration, saved baseline, chronological modeling.
 - [src/wearechecking/](src/wearechecking/): ingestion, contracts, features, models, session updates and CLI.
-- [docs/WIN_PROBABILITY.md](docs/WIN_PROBABILITY.md): win and podium probabilities, test protocol and results.
+- [docs/WIN_PROBABILITY.md](docs/WIN_PROBABILITY.md): win probabilities, test protocol and results.
+- [docs/RACE_SIMULATION.md](docs/RACE_SIMULATION.md): podium chances from a race with retirements and shared team days.
 - [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md): temporal and identity boundaries.
 - [docs/DECISION_NOTE.md](docs/DECISION_NOTE.md): what the initial results justify.
 - [docs/ROADMAP.md](docs/ROADMAP.md): next development milestones.

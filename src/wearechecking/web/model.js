@@ -11,31 +11,45 @@
     }))
   }
 
-  // Exact chance of first, and of any podium place, over every ordered top three.
-  function chances(score, sharpness) {
-    const [first, second, third] = sharpness.map(k => {
-      const top = Math.max(...score.map(s => k * s))
-      return score.map(s => Math.exp(k * s - top))
-    })
-    const [allFirst, allSecond, allThird] = [first, second, third].map(sum)
-    const win = first.map(value => value / allFirst), podium = [...win], left = score.map(() => 0)
-    let total = 0
-    win.forEach((chance, i) => second.forEach((value, j) => {
-      if (i === j) return
-      const pair = chance * value / (allSecond - second[i])
-      const rest = pair / (allThird - third[i] - third[j])
-      podium[j] += pair
-      total += rest
-      left[i] += rest
-      left[j] += rest
-    }))
-    return {win, podium: podium.map((chance, i) => chance + third[i] * (total - left[i]))}
+  // Chance of first place: the exponential of each score, divided by the total.
+  function winChances(score, sharpness) {
+    const top = Math.max(...score), values = score.map(s => Math.exp(sharpness * (s - top))), total = sum(values)
+    return values.map(value => value / total)
+  }
+
+  // Chance of a podium in a race where cars can retire and team-mates share good and bad days. See race.py.
+  function podiumChances(score, teams, retirement, {team_day, days, day_weights, step}) {
+    const cars = score.map((_, i) => i), names = [...new Set(teams)], kinds = days.map((_, d) => d)
+    const from = -Math.max(...score) - 4 * team_day - 11, to = -Math.min(...score) + 4 * team_day + 4
+    const rates = score.map(s => days.map(day => Math.exp(s + team_day * day))), podium = score.map(() => 0)
+    // Chances that zero, one or two cars are ahead, for two groups together.
+    const join = (a, b) => [a[0] * b[0], a[1] * b[0] + a[0] * b[1], a[2] * b[0] + a[1] * b[1] + a[0] * b[2]]
+    const groups = names.map(name => cars.filter(i => teams[i] === name))
+    for (let k = 0; from + k * step < to; k++) {
+      const clock = Math.exp(from + k * step)
+      const running = rates.map(row => row.map(rate => Math.exp(-rate * clock)))
+      const count = (group, d) => group.reduce((all, i) => {
+        const done = (1 - retirement) * (1 - running[i][d])
+        return join(all, [1 - done, done, 0])
+      }, [1, 0, 0])
+      const counts = groups.map(group => [0, 1, 2].map(n => sum(kinds.map(d => day_weights[d] * count(group, d)[n]))))
+      groups.forEach((group, g) => {
+        const others = counts.reduce((all, item, other) => other === g ? all : join(all, item), [1, 0, 0])
+        for (const i of group) for (const d of kinds) {
+          const arriving = (1 - retirement) * rates[i][d] * clock * running[i][d] * step
+          podium[i] += day_weights[d] * arriving * sum(join(count(group.filter(j => j !== i), d), others))
+        }
+      })
+    }
+    return podium
   }
 
   // The field with its chances, and how each group of inputs moves a driver away from the average one.
-  function predict(model, field, groups) {
+  function predict(model, field, groups, race) {
     const split = parts(model, field)
-    const {win, podium} = chances(split.map(sum), model.sharpness)
+    const score = split.map(sum), win = winChances(score, model.sharpness[0])
+    const podium = podiumChances(score.map(s => model.race.sharpness * s), field.map(entry => entry.team), model.race.retirement, race)
+      .map((chance, i) => Math.max(chance, win[i]))
     const used = groups.map(group => ({...group, at: group.inputs.map(name => model.inputs.indexOf(name))}))
       .filter(group => group.at.every(i => i >= 0))
     const byGroup = used.map(group => {
@@ -65,5 +79,5 @@
     return [...found].sort((a, b) => a[1] - b[1]).map(([driver]) => driver)
   }
 
-  globalThis.F1_MODEL = {chances, parts, predict, readGrid}
+  globalThis.F1_MODEL = {parts, podiumChances, winChances, predict, readGrid}
 }

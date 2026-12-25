@@ -2,7 +2,8 @@
 
 The model ranks the field with one linear score per driver. The chance of each driver being
 picked first is the exponential of the score divided by the field's total, so every race sums
-to one. The same rule picks second and third from the drivers who remain.
+to one. The same rule picks second and third from the drivers who remain. RaceModel keeps those
+winning chances and works out the podium from a race with retirements and team days, see race.py.
 """
 from collections import defaultdict, deque
 from dataclasses import asdict, dataclass
@@ -18,6 +19,7 @@ import pandas as pd
 
 from .contracts import DataContractError
 from .f1db import ATTRIBUTION, PRACTICE, entry_list
+from .race import TEAM_DAY, race_chances, top_three_chance
 from .racelaps import ATTRIBUTION as LAPS_ATTRIBUTION
 from .paths import prepare_dirs
 
@@ -312,6 +314,58 @@ class WinModel:
         return losses
 
 
+class RaceModel(WinModel):
+    """The same score and winning chances. The podium comes from a race with retirements and team days."""
+
+    def fit(self, table):
+        super().fit(table)
+        # One rate for everyone: which car retires next is close to a coin toss.
+        self.retirement = float((~table.classified[table.season > table.season.max() - 3]).mean())
+        table = table.reset_index(drop=True)
+        score, teams = self.score(table), table.team_id.to_numpy()
+        races = [picks[0] for picks in _choices(table, 3) if len(picks) == 3]
+
+        def loss(k):
+            return -sum(np.log(top_three_chance(k * score[race], teams[race], self.retirement)) for race in races)
+        self.race_sharpness = _lowest(loss, 0.2, 5.0)
+        return self
+
+    def predict(self, table):
+        out, score, teams = super().predict(table), self.score(table), table.team_id.to_numpy()
+        podium = np.zeros(len(out))
+        for rows in out.groupby("event_id").indices.values():
+            podium[rows] = race_chances(self.race_sharpness * score[rows], teams[rows], self.retirement)[1]
+        # The two chances come from different formulas, and a podium cannot be less likely than a win.
+        return out.assign(podium_probability=np.maximum(podium, out.win_probability))
+
+    def podium_order_loss(self, table):
+        table = table.reset_index(drop=True)
+        score, teams = self.race_sharpness * self.score(table), table.team_id.to_numpy()
+        losses = {}
+        for picks in _choices(table, 3):
+            if len(picks) == 3:
+                race = picks[0]
+                losses[table.event_id[race[0]]] = -np.log(top_three_chance(score[race], teams[race], self.retirement))
+        return losses
+
+
+def _lowest(loss, low, high, steps=10):
+    """Golden-section search on a logarithmic scale, for a loss with one minimum."""
+    ratio, low, high = (np.sqrt(5) - 1) / 2, np.log(low), np.log(high)
+    left, right = high - ratio * (high - low), low + ratio * (high - low)
+    at_left, at_right = loss(np.exp(left)), loss(np.exp(right))
+    for _ in range(steps):
+        if at_left < at_right:
+            high, right, at_right = right, left, at_left
+            left = high - ratio * (high - low)
+            at_left = loss(np.exp(left))
+        else:
+            low, left, at_left = left, right, at_right
+            right = low + ratio * (high - low)
+            at_right = loss(np.exp(right))
+    return float(np.exp((low + high) / 2))
+
+
 def place_probabilities(score, sharpness):
     """Exact chance of first, and of any podium place, over every ordered top three."""
     if len(score) < 3:
@@ -344,7 +398,7 @@ def forecast_race(data, season, round_number, before="race"):
         raise DataContractError("The starting grid is not in this F1DB release. Use --before weekend.")
     if before == "qualifying" and not data["practice"].event_id.eq(event.event_id).any():
         raise DataContractError("Practice results are not in this F1DB release. Use --before weekend.")
-    model = WinModel(FEATURES[before], settings).fit(earlier)
+    model = RaceModel(FEATURES[before], settings).fit(earlier)
     ranking = model.predict(entries).merge(
         entries.drop(columns=["event_id", "season", "round", "sprint_weekend"]), on="driver_id",
         validate="one_to_one").sort_values("predicted_position")
@@ -385,6 +439,8 @@ def forecast_race(data, season, round_number, before="race"):
         "model": {"settings": asdict(settings), "features": FEATURES[before],
                   "weights": dict(zip(FEATURES[before], model.weights.round(6).tolist())),
                   "sharpness": [round(k, 6) for k in model.sharpness],
+                  "race": {"sharpness": round(model.race_sharpness, 6), "retirement": round(model.retirement, 6),
+                           "team_day": TEAM_DAY},
                   "trained_seasons": [int(earlier.season.min()), int(earlier.season.max())],
                   "trained_races": int(earlier.event_id.nunique())},
         "source": source_record(data["manifest"]), "laps_source": source_record(data["laps_manifest"]),

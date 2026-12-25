@@ -42,7 +42,7 @@
       return {driver, team: entry.team, finish: entry.finish, slot: i + 1,
         values: Object.fromEntries(entry.inputs.map((value, k) => [D.inputs[k], value]))}
     })
-    return M.predict(D.models[race.season][version], field, D.groups).sort((a, b) => b.win - a.win)
+    return M.predict(D.models[race.season][version], field, D.groups, D.race).sort((a, b) => b.win - a.win)
   }
   const everyone = () => race.entries.map(entry => entry.driver)
   const beforeWeekend = () => chancesFor('weekend', everyone())
