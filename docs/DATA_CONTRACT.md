@@ -12,6 +12,7 @@ Status: first draft, under active development.
 | Reviewed event file | Confirmed entry changes and annotations | Explicit source URL, publication, observation and effective times |
 | F1DB release (CC BY 4.0) | Official starting grids, qualifying, practice, results and points for the win probabilities | One dated release per download; no publication times for single results |
 | RaceData by TracingInsights (CC BY-NC-SA 4.0, no commercial use) | Every race lap time since 2008, for race pace in earlier races | One commit per download; race dates and drivers are checked against F1DB |
+| TracingInsights-Archive (MIT to 2024, Apache 2.0 from 2025) | Practice laps with tyres since 2018, for pace before qualifying | Finished numbers in `practice_pace.csv`; weekends are matched to F1DB by date, drivers by code |
 
 Weekend and history downloads create immutable folders. Raw responses, normalized tables and a manifest record source URLs, observation time, row counts and SHA-256 checksums. A failed download stays failed and cannot be opened as a complete snapshot. Readers reject changed files and paths outside the snapshot.
 

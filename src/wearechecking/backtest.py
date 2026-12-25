@@ -10,8 +10,10 @@ import pandas as pd
 from .contracts import DataContractError
 from .f1db import ATTRIBUTION
 from .paths import prepare_dirs
+from .practicelaps import ATTRIBUTION as PRACTICE_ATTRIBUTION
 from .racelaps import ATTRIBUTION as LAPS_ATTRIBUTION, load_data
-from .winner import (FEATURES, FIRST_FEATURES, FIRST_SELECTED, FIRST_TRAINING_SEASON, RULE_CHANGES,
+from .winner import (EXPECTED_PACE_INPUTS, FEATURES, FIRST_FEATURES, FIRST_SELECTED, FIRST_TRAINING_SEASON,
+                     PRACTICE_SURPRISES, RULE_CHANGES,
                      SECOND_FEATURES, SEEN_THROUGH, SELECTED, RaceModel, Settings, WinModel, add_outcomes,
                      build_features, source_record)
 
@@ -29,6 +31,7 @@ BASELINE_SETTINGS = Settings(places=1, penalty=1.0)
 BINS = [0, 0.01, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0]
 # The race model was designed on these seasons, and 2025 and later were never scored with it.
 RACE_PERIODS = [(2014, 2017), (2018, 2024)]
+PRACTICE_PACE_PERIOD = (2019, 2024)  # One season with tyre data comes first.
 METRICS = ["log_loss", "podium_order_log_loss", "podium_brier", "position_mae"]
 
 
@@ -213,10 +216,13 @@ def _save(report, name, root):
 
 
 def race_benchmark(archive, laps, root=None):
-    """The current model against the second one, and against itself without the discount. Later seasons are dropped before anything is computed."""
+    """The current model against the second one, and against itself without one part at a time.
+
+    Later seasons are dropped before anything is computed.
+    """
     data = load_data(archive, laps)
     last = RACE_PERIODS[-1][1]
-    for name in ("events", "grid", "qualifying", "practice", "results", "race_pace"):
+    for name in ("events", "grid", "qualifying", "practice", "results", "race_pace", "practice_pace"):
         data[name] = data[name].loc[data[name].event_id.str[:4].astype(int) <= last]
     table, _ = add_outcomes(build_features(data), data["results"])
     stages = {}
@@ -225,23 +231,28 @@ def race_benchmark(archive, laps, root=None):
             return pd.concat([race_scores(predict_season(table, season, columns, SELECTED[before], kind))
                               for first, end in RACE_PERIODS for season in range(first, end + 1)])
         model = scores(FEATURES[before], RaceModel)
-        others = {"without_discount": scores(SECOND_FEATURES[before], RaceModel),
+        practice = [name for name in FEATURES[before] if name in PRACTICE_SURPRISES]
+        others = {"without_discount": scores(SECOND_FEATURES[before] + practice, RaceModel),
                   "second_model": scores(SECOND_FEATURES[before], WinModel)}
+        if practice:
+            others["without_practice_pace"] = scores(EXPECTED_PACE_INPUTS, RaceModel)
 
         def compare(rows):
             return {"model": summary(model[rows]), **{name: summary(other[rows]) for name, other in others.items()},
                     "model_minus": {name: {metric: paired(model[rows], other[rows], metric) for metric in METRICS}
                                     for name, other in others.items()}}
         stages[before] = {}
-        for first, end in [*RACE_PERIODS, (RACE_PERIODS[0][0], last)]:
-            stages[before][f"{first}-{end}"] = compare(model.season.between(first, end))
+        for first, end in [*RACE_PERIODS, (RACE_PERIODS[0][0], last), PRACTICE_PACE_PERIOD]:
+            rows = model.season.between(first, end)
+            if rows.any():
+                stages[before][f"{first}-{end}"] = compare(rows)
         first_races = model.index.str[-2:].astype(int) <= 5
         stages[before]["rule-change seasons, rounds 1-5"] = compare(model.season.isin(RULE_CHANGES) & first_races)
     report = {
         "schema_version": 1, "status": "under active development", "mode": "reconstructed",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "source": source_record(data["manifest"]), "laps_source": source_record(data["laps_manifest"]),
-        "attribution": f"{ATTRIBUTION} {LAPS_ATTRIBUTION}", "clean_test": False,
+        "attribution": f"{ATTRIBUTION} {LAPS_ATTRIBUTION} {PRACTICE_ATTRIBUTION}", "clean_test": False,
         "training": f"every season from {FIRST_TRAINING_SEASON} to the one before the predicted season",
         "rule_changes": sorted(season for season in RULE_CHANGES if season <= last),
         "features": FEATURES, "settings": {name: asdict(chosen) for name, chosen in SELECTED.items()},
@@ -255,7 +266,7 @@ def win_benchmark(archive, laps, test_season=2026, development_only=False, root=
         raise DataContractError(f"The test season must be after {FIRST_REPORTED_SEASON}.")
     data = load_data(archive, laps)
     last = test_season - 1 if development_only else test_season
-    for name in ("events", "grid", "qualifying", "practice", "results", "race_pace"):
+    for name in ("events", "grid", "qualifying", "practice", "results", "race_pace", "practice_pace"):
         season = data[name].event_id.str[:4].astype(int)
         data[name] = data[name].loc[season <= last]
     table, excluded = add_outcomes(build_features(data), data["results"])

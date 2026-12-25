@@ -61,6 +61,9 @@ def _parser():
     entry = sub.add_parser("racelaps", help="Download race lap times (non-commercial licence).")
     entry.add_argument("--revision", default=DEFAULT_REVISION,
                        help='Commit of the RaceData repository, or "main" for the newest races.')
+    entry = sub.add_parser("practice-pace", help="Rebuild the saved practice pace of one or more seasons. Needs git.")
+    entry.add_argument("--year", type=int, action="append", required=True, dest="years")
+    entry.add_argument("--archive", type=Path, help="F1DB folder. Default: the latest downloaded one.")
     entry = sub.add_parser("winner", help="Win and podium probabilities for one Grand Prix.")
     _weekend_options(entry)
     entry.set_defaults(year=2026)
@@ -101,6 +104,15 @@ def _win_probability(args, root):
         return
     if args.command == "racelaps":
         print(fetch_race_laps(args.revision, root))
+        return
+    if args.command == "practice-pace":
+        from .f1db import load_archive
+        from .practicelaps import SAVED, update_practice_pace
+        archive = _downloaded(args.archive, latest_archive, fetch_archive, f"F1DB {DEFAULT_VERSION}", None, root)
+        table = update_practice_pace(load_archive(archive), args.years, root)
+        for year in args.years:
+            print(f"{year}: {table.event_id[table.event_id.str.startswith(str(year))].nunique()} races")
+        print(f"Updated {SAVED}")
         return
     # The published test belongs to fixed versions. Predictions use whatever was downloaded last.
     pinned = args.command in ("win-benchmark", "race-benchmark")
@@ -170,7 +182,7 @@ def _run(args, root):
             print(f"{name}: {version(name)}")
         print("Environment ready. Status: under active development.")
         return
-    if args.command in ("f1db", "racelaps", "winner", "app", "win-benchmark", "race-benchmark"):
+    if args.command in ("f1db", "racelaps", "practice-pace", "winner", "app", "win-benchmark", "race-benchmark"):
         _win_probability(args, root)
         return
     if args.command in ("history", "benchmark", "forecast", "race"):

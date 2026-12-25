@@ -19,6 +19,7 @@ import pandas as pd
 
 from .contracts import DataContractError
 from .f1db import ATTRIBUTION, PRACTICE, entry_list
+from .practicelaps import ATTRIBUTION as PRACTICE_ATTRIBUTION, FIRST_SEASON as FIRST_PRACTICE_SEASON
 from .race import TEAM_DAY, race_chances, top_three_chance
 from .racelaps import ATTRIBUTION as LAPS_ATTRIBUTION
 from .paths import prepare_dirs
@@ -47,6 +48,10 @@ SECOND_FEATURES = {
 # Once the grid is known the discount changes nothing, so it stays out there.
 FEATURES = {stage: [DISCOUNTED.get(name, name) if stage != "race" else name for name in names]
             for stage, names in SECOND_FEATURES.items()}
+# Practice pace on equal tyres, as the difference from what everything else already led to expect.
+EXPECTED_PACE_INPUTS = FEATURES["qualifying"]
+PRACTICE_SURPRISES = {"long_run_surprise": ("long_run", 6), "one_lap_surprise": ("one_lap", 2)}
+FEATURES["qualifying"] = EXPECTED_PACE_INPUTS + list(PRACTICE_SURPRISES)
 
 
 @dataclass(frozen=True)
@@ -219,7 +224,40 @@ def build_features(data, target=None):
             pace = laps.get(event.event_id, data["race_pace"].iloc[:0]).merge(result[["driver_id", "team_id"]], on="driver_id")
             history.add(result, qualified.get(event.event_id, data["qualifying"].iloc[:0]),
                         pace.assign(gap=pace.pace.clip(upper=GAP_CAP)))
-    return pd.DataFrame(rows)
+    return _add_practice_surprises(pd.DataFrame(rows), data)
+
+
+def _add_practice_surprises(table, data):
+    """Measured minus expected practice pace, in percent. Zero without a measurement."""
+    measured = table[["event_id", "driver_id"]].merge(data["practice_pace"], on=["event_id", "driver_id"], how="left")
+    actual = table[["event_id", "driver_id"]].merge(data["race_pace"], on=["event_id", "driver_id"], how="left")
+    table = table.assign(**dict.fromkeys(PRACTICE_SURPRISES, 0.0))
+    has_pace = measured[[name for name, _ in PRACTICE_SURPRISES.values()]].notna().any(axis=1).to_numpy()
+    for season in table.season[has_pace & table.season.ge(FIRST_PRACTICE_SEASON)].unique():
+        earlier = table.season.between(FIRST_TRAINING_SEASON, season - 1).to_numpy()
+        now = table.season.eq(season).to_numpy()
+        expected = _expected_pace(table[earlier], actual.pace[earlier].clip(upper=GAP_CAP), table[now])
+        for column, (name, prior_laps) in PRACTICE_SURPRISES.items():
+            pace, laps, event = measured.loc[now, name], measured.loc[now, f"{name}_laps"], table.event_id[now]
+            known = expected.where(pace.notna())
+            surprise = (pace - pace.groupby(event).transform("median")) - (known - known.groupby(event).transform("median"))
+            # A few laps say less than many, and one odd run should not decide a race.
+            table.loc[now, column] = (surprise.clip(-1.5, 1.5) * laps / (laps + prior_laps)).fillna(0.0)
+    return table
+
+
+def _expected_pace(earlier, pace, now):
+    """Race pace, relative to the field, that the other inputs point to. Learned from earlier seasons only."""
+    def centered(values, events):
+        return values - values.groupby(events).transform("mean")
+    ran = pace.notna()
+    if not ran.any():
+        return pd.Series(0.0, index=now.index)
+    inputs = centered(earlier.loc[ran, EXPECTED_PACE_INPUTS], earlier.event_id[ran])
+    scale = inputs.std(ddof=0).replace(0, 1)
+    x, y = (inputs / scale).to_numpy(), centered(pace[ran], earlier.event_id[ran]).to_numpy()
+    weights = np.linalg.solve(x.T @ x + 20 * np.eye(x.shape[1]), x.T @ y)
+    return centered(now[EXPECTED_PACE_INPUTS], now.event_id) / scale @ weights
 
 
 def add_outcomes(features, results):
@@ -441,6 +479,8 @@ def forecast_race(data, season, round_number, before="race"):
     missing = past[~past.isin(data["race_pace"].event_id)].tolist()
     if missing:
         limitations.append(f"The lap times do not cover {', '.join(missing)}, so race pace is older than the results.")
+    if before == "qualifying" and event.event_id not in set(data["practice_pace"].event_id):
+        limitations.append("There is no tyre-corrected practice pace for this race, so those two inputs are zero.")
     if entries.entry_source.iloc[0] != "starting grid":
         limitations.append("The entries are F1DB's list for the season and can still change.")
     elif before != "race":
@@ -463,7 +503,7 @@ def forecast_race(data, season, round_number, before="race"):
                   "trained_seasons": [int(earlier.season.min()), int(earlier.season.max())],
                   "trained_races": int(earlier.event_id.nunique())},
         "source": source_record(data["manifest"]), "laps_source": source_record(data["laps_manifest"]),
-        "attribution": f"{ATTRIBUTION} {LAPS_ATTRIBUTION}", "ranking": records, "limitations": limitations,
+        "attribution": f"{ATTRIBUTION} {LAPS_ATTRIBUTION} {PRACTICE_ATTRIBUTION}", "ranking": records, "limitations": limitations,
     }
 
 
