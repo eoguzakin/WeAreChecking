@@ -15,6 +15,7 @@ F1 weekend forecasting with traceable data, sequential session updates and repro
 | Driver events | Reviewed, timestamped substitutions and withdrawals; injury annotations; session-specific disqualification filtering |
 | Race model | Ridge and gradient boosting candidates using qualifying, driver, team and circuit history |
 | Win probabilities | Win and podium chances for every driver, before the weekend, before qualifying or before the race |
+| Predictor page | Pick a race, set the starting grid by hand and see the chances and the reasons change |
 | Evaluation | Chronological training/validation/test seasons, baseline comparisons, exclusions and per-event results |
 | Learning | Three completed, executable English notebooks |
 | Output | CLI tables, CSV/JSON artifacts and a local HTML weekend report |
@@ -43,6 +44,14 @@ On macOS/Linux, create a Python 3.13 environment, install with `python -m pip in
 ```
 
 This prints and saves win and podium chances for every driver. The first run downloads two data sets (about 15 MB). Use `--before qualifying` or `--before weekend` for an earlier cutoff, and `--evaluate` to compare with the official result.
+
+To try things out, open the predictor page instead:
+
+```powershell
+& $wacPython -m wearechecking app
+```
+
+It opens in your browser. Pick a race since 2018 or the next one, drag the cars on the starting grid or paste a grid, and see how every chance changes and why. [How to use it on a race weekend](docs/PREDICTOR_PAGE.md).
 
 The model uses qualifying pace, race pace, ratings and points from earlier races, plus this weekend's practice, qualifying and starting grid. About 60 inputs were tried and 17 are used before the race.
 

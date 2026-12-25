@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>F1 race predictor</title>
+<meta name="claude:search" content="A Formula 1 race predictor. Pick a Grand Prix, drag the cars on a drawn starting grid or paste a grid, and see each driver's chance to win or reach the podium change at once. Shows why the model rates a driver, and what really happened in past races. Also known as an F1 win probability calculator or what-if simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#131416);--ink:light-dark(#17181a,#f1f1ef);--soft:light-dark(#5b5f65,#a8acb2);--line:light-dark(#dcdde0,#303237);
+  --win:light-dark(#d11f2f,#f04a5c);--podium:light-dark(#f3c3c8,#652b33);--road:light-dark(#3a3d42,#292b2f);--paint:#f4f3ef;--kerb:#d11f2f;
+  --narrow:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--step:37px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*,::before{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p,ol,ul{margin:0}ol,ul{padding:0;list-style:none}
+button,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}button:disabled{cursor:default;opacity:.45}
+:focus-visible{outline:3px solid var(--win);outline-offset:2px}
+[hidden]{display:none!important}
+.quiet{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+header,#chances,footer{padding-inline:max(16px,4vw)}
+header{padding-block:22px 14px;display:grid;gap:12px}
+h1{font:600 20px/1.2 var(--narrow);color:var(--soft)}
+.race{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px}
+.race button{min-height:44px;border:1px solid var(--line);border-radius:6px;background:none;font-size:22px;line-height:1}
+.race select{height:52px;padding:0 34px 0 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font:700 clamp(21px,5.6vw,30px)/1 var(--narrow);text-overflow:ellipsis}
+.race option,.race optgroup{font:16px Barlow,"Segoe UI",sans-serif}
+.modes{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:8px;justify-self:start;max-width:100%}
+.modes button{border:0;border-radius:5px;padding:9px 13px;background:none;color:var(--soft);font-weight:500;line-height:1.2}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#headline{font-size:21px;line-height:1.35;font-weight:500;text-wrap:pretty}
+#detail{color:var(--soft);font-size:15px}
+
+#track{background:var(--road);color:var(--paint);border-bottom:9px solid;border-image:repeating-linear-gradient(90deg,var(--kerb) 0 26px,var(--paint) 26px 52px) 9;padding:18px max(12px,3vw) 30px}
+#track>*{max-width:480px;margin-inline:auto}
+h2{font:700 24px/1.15 var(--narrow)}
+#hint{min-height:3em;margin-top:4px;font-size:15px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px 16px}
+.tools button,#paste button{min-height:40px;padding:6px 13px;border:1px solid #f4f3ef80;border-radius:6px;background:#0002;line-height:1.2}
+#paste{display:grid;gap:8px;margin-bottom:16px}
+#paste textarea{height:110px;padding:10px;border:0;border-radius:6px;background:var(--paint);color:#17181a;font-size:16px;resize:vertical}
+#paste div{display:flex;gap:8px}
+#track>.line{max-width:none;margin-inline:calc(-1*max(12px,3vw));height:16px;background:conic-gradient(var(--paint) 25%,#17181a 0 50%,var(--paint) 0 75%,#17181a 0) 0 0/16px 16px}
+#field{position:relative;margin-top:14px;height:calc((var(--cars) - 1)*var(--step) + 66px)}
+.slot,.car{position:absolute;top:calc(var(--i)*var(--step));left:0;width:50%;height:66px}
+.slot.right,.car.right{left:50%}
+.slot::before{content:"";position:absolute;left:29px;top:0;width:38px;height:22px;border:3px solid var(--paint);border-bottom:0;opacity:.85}
+.slot{font:700 22px/1 var(--narrow);opacity:.72;padding:2px 0 0 4px}
+.car{display:grid;grid-template-columns:26px 1fr;gap:13px;align-items:start;padding:5px 2px 0 35px;border:0;background:none;color:var(--paint);text-align:left;transition:top .25s,left .25s,opacity .25s;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.car svg{width:26px;height:62px;overflow:visible;touch-action:none;cursor:grab}
+.car span{display:block;padding-top:5px;font:600 18px/1.05 var(--narrow);white-space:nowrap}
+.car b{display:block;font:500 15px/1.25 Barlow,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;opacity:.9}
+.car.drag{z-index:2;transition:none}.car.drag svg{cursor:grabbing}
+.car.picked span{background:var(--paint);color:#17181a;padding:4px 6px 3px;margin:1px 0 0 -6px;border-radius:3px;width:max-content}
+.unused .slot{opacity:.35}
+#outs{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#outs button{min-height:40px;padding:6px 12px;border:1px dashed #f4f3ef99;border-radius:6px;background:none}
+
+#chances{padding-block:4px 32px}
+.cols,.row{display:grid;grid-template-columns:minmax(0,9.6rem) minmax(0,1fr) 3.4rem 3.4rem;gap:10px;align-items:center;width:100%}
+.past .cols,.past .row{grid-template-columns:minmax(0,9.6rem) minmax(0,1fr) 3.4rem 3.4rem 2.6rem}
+.cols{padding:6px 0;color:var(--soft);font-size:14px;border-bottom:1px solid var(--line)}
+.cols span:nth-child(n+3),.row>*:nth-child(n+3){text-align:right}
+#key{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;color:var(--soft);padding-block:2px 6px}
+#key span{display:flex;align-items:center;gap:6px}
+#key i{width:16px;height:11px;border-radius:2px}
+#key .tick{width:2px;height:16px;border-radius:0;background:var(--ink)}
+li{border-bottom:1px solid var(--line)}
+.row{min-height:35px;padding:3px 0;border:0;background:none;text-align:left;font-variant-numeric:tabular-nums}
+.who{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
+.who i{flex:none;width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}
+.who span{overflow:hidden;text-overflow:ellipsis}
+.row[aria-expanded=true]{font-weight:600}
+.bar{position:relative;height:17px}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:0 3px 3px 0;transition:width .25s}
+.bar .tick{inset:-3px auto -3px 0;width:2px;margin-left:-1px;border-radius:0;background:var(--ink)}
+.p{background:var(--podium)}.w{background:var(--win)}
+.other,.none{color:var(--soft);font-weight:400}
+.why{padding:4px 0 16px;display:grid;gap:5px;font-size:15px}
+.why p{color:var(--soft)}
+.why div{display:grid;grid-template-columns:minmax(0,13rem) minmax(0,1fr) 3.4rem;gap:10px;align-items:center}
+.why b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.beam{position:relative;height:12px;background:linear-gradient(var(--soft),var(--soft)) 50% 50%/1px 100% no-repeat}
+.beam i{position:absolute;inset:0 auto 0 auto;background:var(--ink)}
+.beam .less{background:var(--soft)}
+
+footer{border-top:1px solid var(--line);padding-block:26px 40px;display:grid;gap:22px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+footer h2{font-size:21px;margin-bottom:6px}
+footer p{font-size:15px;color:var(--soft)}footer p+p{margin-top:8px}
+footer a{color:inherit}
+
+@media(min-width:880px){
+  main{display:grid;grid-template:"track top" auto "track chances" 1fr/minmax(400px,42%) minmax(0,1fr)}
+  header{grid-area:top;padding:30px max(24px,3.4vw) 14px}
+  #chances{grid-area:chances;padding-inline:max(24px,3.4vw)}
+  #hint{min-height:1.5em}
+  #track{grid-area:track;padding-top:30px;border-bottom:0;border-right:10px solid;border-image:repeating-linear-gradient(0deg,var(--kerb) 0 30px,var(--paint) 30px 60px) 10}
+  footer{padding-inline:max(24px,3.4vw)}
+}
+@media(max-width:520px){
+  header{grid-template-columns:minmax(0,1fr) 44px 44px;gap:12px 6px;align-items:center}
+  header>:not(h1,.race),.race select{grid-column:1/-1}
+  .race{display:contents}#earlier{grid-area:1/2}#later{grid-area:1/3}
+  .modes{justify-self:stretch}.modes button{flex:auto;padding:11px 6px;font-size:15px;white-space:nowrap}
+  .cols,.row{grid-template-columns:minmax(0,6.2rem) minmax(0,1fr) 3rem 3rem;gap:7px}
+  .past .cols,.past .row{grid-template-columns:minmax(0,6.2rem) minmax(0,1fr) 3rem 3rem 2.7rem}
+  .first{display:none}.cols,.row{font-size:15px}.why div{grid-template-columns:minmax(0,9.6rem) minmax(0,1fr) 3rem}
+}
+@media(pointer:coarse){.row{min-height:44px}.tools button,#paste button,#outs button{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="car" viewBox="0 0 40 96">
+  <path d="M8 10h32v7H26l3 21 8 7v25l-3 3v18H12V73l-3-3V45l8-7 3-21H8z" fill="#0005"/>
+  <path d="M9 23l9-2M31 23l-9-2M9 30l8 2M31 30l-8 2M9 74l5-3M31 74l-5-3" stroke="#0c0d0f" stroke-width="1.6"/>
+  <g fill="#0c0d0f"><rect x="2" y="17" width="8" height="17" rx="2.5"/><rect x="30" y="17" width="8" height="17" rx="2.5"/><rect x="0" y="67" width="10" height="20" rx="3"/><rect x="30" y="67" width="10" height="20" rx="3"/></g>
+  <path d="M3 5q17-6 34 0v6q-17-4-34 0z" fill="currentColor"/>
+  <path d="M17 3h6l2.5 31 8 8v20l-5 8v17h-17V70l-5-8V42l8-8z" fill="currentColor"/>
+  <path d="M20 3h3l2.5 31 8 8v20l-5 8v17H20z" fill="#0003"/>
+  <path d="M15.8 41q4.2-7 8.4 0v12h-8.4z" fill="#0c0d0f"/><circle cx="20" cy="47" r="2.9" fill="#f4f3ef"/>
+  <path d="M7 85h26v8H7z" fill="currentColor"/><path d="M7 90h26v3H7z" fill="#0005"/>
+</symbol></svg>
+<main>
+  <header>
+    <h1>F1 race predictor</h1>
+    <div class="race">
+      <button id="earlier" type="button" aria-label="Earlier race">‹</button>
+      <select id="race" aria-label="Race"></select>
+      <button id="later" type="button" aria-label="Later race">›</button>
+    </div>
+    <div class="modes" role="group" aria-label="What the model knows">
+      <button id="weekend" type="button">Before the weekend</button>
+      <button id="grid" type="button">With the starting grid</button>
+    </div>
+    <p id="headline" aria-live="polite"></p>
+    <p id="detail"></p>
+  </header>
+  <section id="track" aria-labelledby="track-title">
+    <h2 id="track-title">Starting grid</h2>
+    <p id="hint"></p>
+    <div class="tools">
+      <button id="open-paste" type="button" aria-expanded="false">Paste a grid</button>
+      <button id="reset" type="button">Reset</button>
+      <button id="remove" type="button" hidden></button>
+    </div>
+    <form id="paste" hidden>
+      <label for="paste-text">Paste the grid or the qualifying result from any website. Surnames or codes such as VER are enough.</label>
+      <textarea id="paste-text" autocomplete="off" spellcheck="false"></textarea>
+      <div><button type="submit">Set the grid</button><button id="close-paste" type="button">Cancel</button></div>
+    </form>
+    <div class="line"></div>
+    <div id="field"></div>
+    <div id="outs" hidden></div>
+    <p id="status" class="quiet" role="status"></p>
+  </section>
+  <section id="chances" aria-label="Chances">
+    <div id="key"><span><i class="w"></i>Win</span><span><i class="p"></i>Podium</span><span id="tick-key"><i class="tick"></i><em id="tick-text" style="font-style:normal"></em></span></div>
+    <div class="cols" aria-hidden="true"><span>Driver</span><span></span><span>Win</span><span>Podium</span><span id="result-title">Result</span></div>
+    <ol id="list"></ol>
+  </section>
+</main>
+<footer>
+  <div><h2>How to read it</h2>
+    <p>These are chances, not promises. A driver with 30% should win about 3 races in 10.</p>
+    <p id="record"></p>
+    <p>Choose a driver in the list to see the reasons. ×2 means twice the chance of an average driver in that race, if nothing else were different.</p></div>
+  <div><h2>What the model knows</h2>
+    <p>Pace in earlier races and qualifying, results of earlier races, points this season and the starting grid. For past races also the practice and qualifying times of that weekend.</p>
+    <p>It does not know the weather, tyres, upgrades, injuries or team orders, and it treats every circuit the same. It is experimental and has not yet beaten a simple baseline on races it had never seen.</p></div>
+  <div><h2>Where the data comes from</h2>
+    <p>Results and grids: <a href="https://github.com/f1db/f1db" target="_blank" rel="noopener">F1DB</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Race lap times: <a href="https://github.com/TracingInsights/RaceData" target="_blank" rel="noopener">RaceData by TracingInsights</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>, so no commercial use.</p>
+    <p>Method and tests: <a href="https://github.com/eoguzakin/WeAreChecking/blob/main/docs/WIN_PROBABILITY.md" target="_blank" rel="noopener">WeAreChecking</a>. Not connected with Formula 1.</p>
+    <p id="built"></p></div>
+</footer>
+<script src="data.js"></script>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

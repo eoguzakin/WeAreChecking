@@ -132,7 +132,7 @@ Nothing else changed. Before the weekend and before qualifying, the current mode
 ## Limits
 
 - 2026 has been used twice and influenced one decision. The next unseen races are those of 2027.
-- F1DB publishes a release after each race, and the lap times follow within hours. Before a race that is still to come, only `--before weekend` works. There is no way yet to enter a grid by hand.
+- F1DB publishes a release after each race, and the lap times follow within hours. Before a race that is still to come, only `--before weekend` works in the `winner` command. On the [predictor page](PREDICTOR_PAGE.md) you can set the grid by hand.
 - For the next race, download both sources again: `python -m wearechecking f1db --version VERSION` and `python -m wearechecking racelaps --revision main`. A report says so when lap times are missing for a recent race.
 - Neither source records when a result was published. The model reads only tables that exist before the start, but as they are listed now, so later corrections can be included.
 - For past races, the entry list before qualifying is taken from the starting grid, so late driver changes are known too early.

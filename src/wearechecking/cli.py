@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sys
 import uuid
+import webbrowser
 
 import pandas as pd
 
@@ -68,6 +69,10 @@ def _parser():
     entry.add_argument("--archive", type=Path, help="F1DB folder. Default: the latest downloaded one.")
     entry.add_argument("--laps", type=Path, help="Lap time folder. Default: the latest downloaded one.")
     entry.add_argument("--evaluate", action="store_true", help="Compare the saved forecast with the official result.")
+    entry = sub.add_parser("app", help="Win chances as a page where you can change the starting grid.")
+    entry.add_argument("--archive", type=Path, help="F1DB folder. Default: the latest downloaded one.")
+    entry.add_argument("--laps", type=Path, help="Lap time folder. Default: the latest downloaded one.")
+    entry.add_argument("--no-open", action="store_true", help="Save the page without opening it in the browser.")
     entry = sub.add_parser("win-benchmark", help="Test win probabilities on seasons the model has not seen.")
     entry.add_argument("--archive", type=Path, help=f"F1DB folder. Default: release {DEFAULT_VERSION}.")
     entry.add_argument("--laps", type=Path, help=f"Lap time folder. Default: version {DEFAULT_REVISION[:7]}.")
@@ -116,8 +121,19 @@ def _win_probability(args, root):
                           f'Model minus first model, 95% interval {low:+.3f} to {high:+.3f}')
         print(f"Saved benchmark: {folder}")
         return
-    from .winner import evaluate_forecast, forecast_race, percent, save_forecast
     data = load_data(archive, laps)
+    if args.command == "app":
+        from .interface import page_data, save_page
+        print("Building the page", flush=True)
+        content = page_data(data)
+        page, last = save_page(content, root), content["races"][-1]
+        print(f'Next race: {last["name"]} {last["season"]}.' if last["upcoming"] else
+              "This F1DB release holds no race after its last result, so the page shows past races only.")
+        print(f"Saved page: {page}")
+        if not args.no_open:
+            webbrowser.open(page.as_uri())
+        return
+    from .winner import evaluate_forecast, forecast_race, percent, save_forecast
     report = forecast_race(data, args.year, args.round_number, args.before)
     folder = save_forecast(report, root)
     table = pd.DataFrame(report["ranking"])
@@ -139,7 +155,7 @@ def _run(args, root):
             print(f"{name}: {version(name)}")
         print("Environment ready. Status: under active development.")
         return
-    if args.command in ("f1db", "racelaps", "winner", "win-benchmark"):
+    if args.command in ("f1db", "racelaps", "winner", "app", "win-benchmark"):
         _win_probability(args, root)
         return
     if args.command in ("history", "benchmark", "forecast", "race"):

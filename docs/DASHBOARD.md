@@ -1,6 +1,6 @@
 # Race desk
 
-Under active development. The weekend model produces experimental rankings without probabilities. The separate [win probabilities](WIN_PROBABILITY.md) are not shown here yet. A qualifying classification does not establish the official starting grid.
+Under active development. The weekend model produces experimental rankings without probabilities. The separate [win probabilities](WIN_PROBABILITY.md) have [their own page](PREDICTOR_PAGE.md). A qualifying classification does not establish the official starting grid.
 
 ## Refresh the dashboard
 

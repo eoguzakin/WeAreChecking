@@ -89,7 +89,15 @@ For a race that is still to come, download an F1DB release that lists it and the
 & $wacPython -m wearechecking winner --year 2027 --round 1 --before weekend
 ```
 
-The `winner` command uses the data you downloaded last. To choose another version, pass its folder with `--archive` (F1DB) or `--laps` (lap times). `win-benchmark` repeats the published comparison on the two published versions in under a minute. [Results and limits](docs/WIN_PROBABILITY.md).
+Once the grid is known, set it by hand on the predictor page:
+
+```powershell
+& $wacPython -m wearechecking app
+```
+
+The page opens in your browser and works without a connection. [How to use it](docs/PREDICTOR_PAGE.md).
+
+The `winner` and `app` commands use the data you downloaded last. To choose another version, pass its folder with `--archive` (F1DB) or `--laps` (lap times). `win-benchmark` repeats the published comparison on the two published versions in under a minute. [Results and limits](docs/WIN_PROBABILITY.md).
 
 ## 6. Check and explore
 
@@ -100,4 +108,4 @@ The `winner` command uses the data you downloaded last. To choose another versio
 
 Executed notebook copies and HTML previews go to reports/executed/. Source notebooks stay output-free so personal paths and downloaded data do not enter Git.
 
-Useful reading order: history.py → modeling.py → events.py → weekend.py, then f1db.py → racelaps.py → winner.py → backtest.py. Change one idea at a time, record the hypothesis, and compare against the existing baseline. The 2025 and 2026 seasons have already been used as tests; use later races for the next model-selection decision.
+Useful reading order: history.py → modeling.py → events.py → weekend.py, then f1db.py → racelaps.py → winner.py → backtest.py → interface.py. Change one idea at a time, record the hypothesis, and compare against the existing baseline. The 2025 and 2026 seasons have already been used as tests; use later races for the next model-selection decision.
