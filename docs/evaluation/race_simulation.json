@@ -2,7 +2,7 @@
   "schema_version": 1,
   "status": "under active development",
   "mode": "reconstructed",
-  "created_at": "2026-12-25T01:29:13.242512+00:00",
+  "created_at": "2026-12-25T01:41:18.999629+00:00",
   "source": {
     "source": "F1DB",
     "version": "2026.23.0",
@@ -17,7 +17,7 @@
     "sha256": "78d881ccb565527dd3a2171fc67ba7bc85233a625669bfd40c439c2cbfa20e9f",
     "observed_at": "2026-12-25T00:52:52.659200+00:00"
   },
-  "attribution": "Contains data from F1DB (https://github.com/f1db/f1db), licensed under CC BY 4.0. Race lap times from RaceData by TracingInsights (https://github.com/TracingInsights/RaceData), licensed under CC BY-NC-SA 4.0, no commercial use.",
+  "attribution": "Contains data from F1DB (https://github.com/f1db/f1db), licensed under CC BY 4.0. Race lap times from RaceData by TracingInsights (https://github.com/TracingInsights/RaceData), licensed under CC BY-NC-SA 4.0, no commercial use. Practice pace is worked out from lap files by TracingInsights-Archive (https://github.com/TracingInsights-Archive), MIT licence to 2024 and Apache 2.0 from 2025.",
   "clean_test": false,
   "training": "every season from 2010 to the one before the predicted season",
   "rule_changes": [
@@ -49,7 +49,9 @@
       "season_points",
       "practice_before_qualifying",
       "best_before_qualifying",
-      "last_before_qualifying"
+      "last_before_qualifying",
+      "long_run_surprise",
+      "one_lap_surprise"
     ],
     "race": [
       "driver_pace",
@@ -459,6 +461,130 @@
           }
         }
       },
+      "2019-2024": {
+        "model": {
+          "races": 128,
+          "log_loss": 1.4206,
+          "brier": 0.6302,
+          "top_pick": 0.5625,
+          "winner_probability": 0.3497,
+          "podium_brier": 0.0798,
+          "podium_order_log_loss": 5.275,
+          "position_mae": 3.6353,
+          "spearman": 0.6168,
+          "top3_overlap": 0.599
+        },
+        "without_discount": {
+          "races": 128,
+          "log_loss": 1.4213,
+          "brier": 0.6289,
+          "top_pick": 0.5625,
+          "winner_probability": 0.3507,
+          "podium_brier": 0.0797,
+          "podium_order_log_loss": 5.2727,
+          "position_mae": 3.6377,
+          "spearman": 0.6168,
+          "top3_overlap": 0.599
+        },
+        "second_model": {
+          "races": 128,
+          "log_loss": 1.4213,
+          "brier": 0.6289,
+          "top_pick": 0.5625,
+          "winner_probability": 0.3507,
+          "podium_brier": 0.0798,
+          "podium_order_log_loss": 5.3515,
+          "position_mae": 3.6377,
+          "spearman": 0.6168,
+          "top3_overlap": 0.599
+        },
+        "model_minus": {
+          "without_discount": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 128,
+              "mean_difference": -0.0007,
+              "bootstrap_95_interval": [
+                -0.0095,
+                0.0068
+              ],
+              "races_improved": 77
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 128,
+              "mean_difference": 0.0024,
+              "bootstrap_95_interval": [
+                -0.0141,
+                0.019
+              ],
+              "races_improved": 71
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 128,
+              "mean_difference": 0.0001,
+              "bootstrap_95_interval": [
+                -0.0003,
+                0.0005
+              ],
+              "races_improved": 63
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 128,
+              "mean_difference": -0.0023,
+              "bootstrap_95_interval": [
+                -0.0141,
+                0.0094
+              ],
+              "races_improved": 23
+            }
+          },
+          "second_model": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 128,
+              "mean_difference": -0.0007,
+              "bootstrap_95_interval": [
+                -0.0095,
+                0.0068
+              ],
+              "races_improved": 77
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 128,
+              "mean_difference": -0.0765,
+              "bootstrap_95_interval": [
+                -0.1604,
+                0.0026
+              ],
+              "races_improved": 72
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 128,
+              "mean_difference": -0.0,
+              "bootstrap_95_interval": [
+                -0.001,
+                0.001
+              ],
+              "races_improved": 58
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 128,
+              "mean_difference": -0.0023,
+              "bootstrap_95_interval": [
+                -0.0141,
+                0.0094
+              ],
+              "races_improved": 23
+            }
+          }
+        }
+      },
       "rule-change seasons, rounds 1-5": {
         "model": {
           "races": 15,
@@ -622,6 +748,18 @@
           "spearman": 0.6474,
           "top3_overlap": 0.692
         },
+        "without_practice_pace": {
+          "races": 79,
+          "log_loss": 1.3768,
+          "brier": 0.7007,
+          "top_pick": 0.3924,
+          "winner_probability": 0.3316,
+          "podium_brier": 0.0635,
+          "podium_order_log_loss": 4.5284,
+          "position_mae": 3.6155,
+          "spearman": 0.6479,
+          "top3_overlap": 0.692
+        },
         "model_minus": {
           "without_discount": {
             "log_loss": {
@@ -706,33 +844,75 @@
               ],
               "races_improved": 11
             }
+          },
+          "without_practice_pace": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 79,
+              "mean_difference": -0.0,
+              "bootstrap_95_interval": [
+                -0.0,
+                0.0
+              ],
+              "races_improved": 25
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 79,
+              "mean_difference": 0.0,
+              "bootstrap_95_interval": [
+                -0.0,
+                0.0
+              ],
+              "races_improved": 20
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 79,
+              "mean_difference": 0.0,
+              "bootstrap_95_interval": [
+                -0.0,
+                0.0
+              ],
+              "races_improved": 20
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 79,
+              "mean_difference": 0.0,
+              "bootstrap_95_interval": [
+                0.0,
+                0.0
+              ],
+              "races_improved": 0
+            }
           }
         }
       },
       "2018-2024": {
         "model": {
           "races": 149,
-          "log_loss": 1.3757,
-          "brier": 0.6281,
-          "top_pick": 0.5839,
-          "winner_probability": 0.3592,
-          "podium_brier": 0.0767,
-          "podium_order_log_loss": 5.0742,
-          "position_mae": 3.5981,
-          "spearman": 0.6252,
-          "top3_overlap": 0.613
+          "log_loss": 1.3386,
+          "brier": 0.6185,
+          "top_pick": 0.5503,
+          "winner_probability": 0.3678,
+          "podium_brier": 0.0752,
+          "podium_order_log_loss": 4.9811,
+          "position_mae": 3.5532,
+          "spearman": 0.6345,
+          "top3_overlap": 0.6174
         },
         "without_discount": {
           "races": 149,
-          "log_loss": 1.3731,
-          "brier": 0.6254,
-          "top_pick": 0.5839,
-          "winner_probability": 0.3613,
-          "podium_brier": 0.0767,
-          "podium_order_log_loss": 5.073,
-          "position_mae": 3.5907,
-          "spearman": 0.6267,
-          "top3_overlap": 0.6107
+          "log_loss": 1.3365,
+          "brier": 0.616,
+          "top_pick": 0.5503,
+          "winner_probability": 0.37,
+          "podium_brier": 0.0752,
+          "podium_order_log_loss": 4.9798,
+          "position_mae": 3.5505,
+          "spearman": 0.635,
+          "top3_overlap": 0.6197
         },
         "second_model": {
           "races": 149,
@@ -746,27 +926,39 @@
           "spearman": 0.6267,
           "top3_overlap": 0.6107
         },
+        "without_practice_pace": {
+          "races": 149,
+          "log_loss": 1.3757,
+          "brier": 0.6281,
+          "top_pick": 0.5839,
+          "winner_probability": 0.3592,
+          "podium_brier": 0.0767,
+          "podium_order_log_loss": 5.0742,
+          "position_mae": 3.5981,
+          "spearman": 0.6252,
+          "top3_overlap": 0.613
+        },
         "model_minus": {
           "without_discount": {
             "log_loss": {
               "metric": "log_loss",
               "races": 149,
-              "mean_difference": 0.0026,
+              "mean_difference": 0.0022,
               "bootstrap_95_interval": [
-                -0.0036,
+                -0.0042,
                 0.0089
               ],
-              "races_improved": 61
+              "races_improved": 66
             },
             "podium_order_log_loss": {
               "metric": "podium_order_log_loss",
               "races": 149,
-              "mean_difference": 0.0011,
+              "mean_difference": 0.0013,
               "bootstrap_95_interval": [
-                -0.0083,
-                0.0109
+                -0.0079,
+                0.0108
               ],
-              "races_improved": 79
+              "races_improved": 78
             },
             "podium_brier": {
               "metric": "podium_brier",
@@ -776,59 +968,101 @@
                 -0.0001,
                 0.0003
               ],
-              "races_improved": 73
+              "races_improved": 72
             },
             "position_mae": {
               "metric": "position_mae",
               "races": 149,
-              "mean_difference": 0.0074,
+              "mean_difference": 0.0027,
               "bootstrap_95_interval": [
-                -0.0013,
-                0.0174
+                -0.006,
+                0.0115
               ],
-              "races_improved": 9
+              "races_improved": 13
             }
           },
           "second_model": {
             "log_loss": {
               "metric": "log_loss",
               "races": 149,
-              "mean_difference": 0.0026,
+              "mean_difference": -0.0345,
               "bootstrap_95_interval": [
-                -0.0036,
-                0.0089
+                -0.0618,
+                -0.0072
               ],
-              "races_improved": 61
+              "races_improved": 86
             },
             "podium_order_log_loss": {
               "metric": "podium_order_log_loss",
               "races": 149,
-              "mean_difference": -0.112,
+              "mean_difference": -0.2051,
               "bootstrap_95_interval": [
-                -0.2002,
-                -0.0285
+                -0.3121,
+                -0.1052
               ],
-              "races_improved": 88
+              "races_improved": 94
             },
             "podium_brier": {
               "metric": "podium_brier",
               "races": 149,
-              "mean_difference": -0.0005,
+              "mean_difference": -0.002,
               "bootstrap_95_interval": [
-                -0.0014,
-                0.0004
+                -0.0033,
+                -0.0006
               ],
-              "races_improved": 78
+              "races_improved": 86
             },
             "position_mae": {
               "metric": "position_mae",
               "races": 149,
-              "mean_difference": 0.0074,
+              "mean_difference": -0.0375,
               "bootstrap_95_interval": [
-                -0.0013,
-                0.0174
+                -0.0678,
+                -0.0079
               ],
-              "races_improved": 9
+              "races_improved": 62
+            }
+          },
+          "without_practice_pace": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 149,
+              "mean_difference": -0.037,
+              "bootstrap_95_interval": [
+                -0.0636,
+                -0.0097
+              ],
+              "races_improved": 85
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 149,
+              "mean_difference": -0.0931,
+              "bootstrap_95_interval": [
+                -0.1413,
+                -0.0459
+              ],
+              "races_improved": 82
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 149,
+              "mean_difference": -0.0015,
+              "bootstrap_95_interval": [
+                -0.0025,
+                -0.0006
+              ],
+              "races_improved": 81
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 149,
+              "mean_difference": -0.0449,
+              "bootstrap_95_interval": [
+                -0.0739,
+                -0.0155
+              ],
+              "races_improved": 62
             }
           }
         }
@@ -836,27 +1070,27 @@
       "2014-2024": {
         "model": {
           "races": 228,
-          "log_loss": 1.3761,
-          "brier": 0.6533,
-          "top_pick": 0.5175,
-          "winner_probability": 0.3496,
-          "podium_brier": 0.0722,
-          "podium_order_log_loss": 4.8851,
-          "position_mae": 3.6042,
-          "spearman": 0.6331,
-          "top3_overlap": 0.6404
+          "log_loss": 1.3519,
+          "brier": 0.647,
+          "top_pick": 0.4956,
+          "winner_probability": 0.3553,
+          "podium_brier": 0.0712,
+          "podium_order_log_loss": 4.8242,
+          "position_mae": 3.5748,
+          "spearman": 0.6392,
+          "top3_overlap": 0.6433
         },
         "without_discount": {
           "races": 228,
-          "log_loss": 1.3754,
-          "brier": 0.6511,
-          "top_pick": 0.5175,
-          "winner_probability": 0.351,
-          "podium_brier": 0.0722,
-          "podium_order_log_loss": 4.8902,
-          "position_mae": 3.6019,
-          "spearman": 0.6338,
-          "top3_overlap": 0.6389
+          "log_loss": 1.3515,
+          "brier": 0.6449,
+          "top_pick": 0.4956,
+          "winner_probability": 0.3567,
+          "podium_brier": 0.0713,
+          "podium_order_log_loss": 4.8293,
+          "position_mae": 3.5756,
+          "spearman": 0.6393,
+          "top3_overlap": 0.6447
         },
         "second_model": {
           "races": 228,
@@ -870,27 +1104,39 @@
           "spearman": 0.6338,
           "top3_overlap": 0.6389
         },
+        "without_practice_pace": {
+          "races": 228,
+          "log_loss": 1.3761,
+          "brier": 0.6533,
+          "top_pick": 0.5175,
+          "winner_probability": 0.3496,
+          "podium_brier": 0.0722,
+          "podium_order_log_loss": 4.8851,
+          "position_mae": 3.6042,
+          "spearman": 0.6331,
+          "top3_overlap": 0.6404
+        },
         "model_minus": {
           "without_discount": {
             "log_loss": {
               "metric": "log_loss",
               "races": 228,
-              "mean_difference": 0.0006,
+              "mean_difference": 0.0004,
               "bootstrap_95_interval": [
-                -0.0046,
-                0.0056
+                -0.0049,
+                0.0055
               ],
-              "races_improved": 101
+              "races_improved": 106
             },
             "podium_order_log_loss": {
               "metric": "podium_order_log_loss",
               "races": 228,
-              "mean_difference": -0.0052,
+              "mean_difference": -0.005,
               "bootstrap_95_interval": [
-                -0.0142,
+                -0.0139,
                 0.0033
               ],
-              "races_improved": 115
+              "races_improved": 114
             },
             "podium_brier": {
               "metric": "podium_brier",
@@ -900,59 +1146,279 @@
                 -0.0002,
                 0.0001
               ],
-              "races_improved": 116
+              "races_improved": 115
             },
             "position_mae": {
               "metric": "position_mae",
               "races": 228,
-              "mean_difference": 0.0022,
+              "mean_difference": -0.0008,
               "bootstrap_95_interval": [
-                -0.0053,
-                0.0096
+                -0.0081,
+                0.0063
               ],
-              "races_improved": 20
+              "races_improved": 24
             }
           },
           "second_model": {
             "log_loss": {
               "metric": "log_loss",
               "races": 228,
-              "mean_difference": 0.0006,
+              "mean_difference": -0.0236,
               "bootstrap_95_interval": [
-                -0.0046,
-                0.0056
+                -0.042,
+                -0.0055
               ],
-              "races_improved": 101
+              "races_improved": 126
             },
             "podium_order_log_loss": {
               "metric": "podium_order_log_loss",
               "races": 228,
-              "mean_difference": -0.1418,
+              "mean_difference": -0.2026,
               "bootstrap_95_interval": [
-                -0.228,
-                -0.0633
+                -0.2939,
+                -0.1183
               ],
-              "races_improved": 132
+              "races_improved": 138
             },
             "podium_brier": {
               "metric": "podium_brier",
               "races": 228,
-              "mean_difference": -0.0009,
+              "mean_difference": -0.0019,
               "bootstrap_95_interval": [
-                -0.0017,
-                -0.0001
+                -0.0029,
+                -0.0008
               ],
-              "races_improved": 112
+              "races_improved": 120
             },
             "position_mae": {
               "metric": "position_mae",
               "races": 228,
-              "mean_difference": 0.0022,
+              "mean_difference": -0.0271,
               "bootstrap_95_interval": [
-                -0.0053,
-                0.0096
+                -0.0483,
+                -0.0064
               ],
-              "races_improved": 20
+              "races_improved": 73
+            }
+          },
+          "without_practice_pace": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 228,
+              "mean_difference": -0.0242,
+              "bootstrap_95_interval": [
+                -0.0425,
+                -0.0063
+              ],
+              "races_improved": 110
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 228,
+              "mean_difference": -0.0608,
+              "bootstrap_95_interval": [
+                -0.094,
+                -0.0291
+              ],
+              "races_improved": 102
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 228,
+              "mean_difference": -0.001,
+              "bootstrap_95_interval": [
+                -0.0016,
+                -0.0004
+              ],
+              "races_improved": 101
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 228,
+              "mean_difference": -0.0294,
+              "bootstrap_95_interval": [
+                -0.0496,
+                -0.0099
+              ],
+              "races_improved": 62
+            }
+          }
+        }
+      },
+      "2019-2024": {
+        "model": {
+          "races": 128,
+          "log_loss": 1.3247,
+          "brier": 0.6095,
+          "top_pick": 0.5547,
+          "winner_probability": 0.3766,
+          "podium_brier": 0.0761,
+          "podium_order_log_loss": 5.0402,
+          "position_mae": 3.5111,
+          "spearman": 0.6398,
+          "top3_overlap": 0.6146
+        },
+        "without_discount": {
+          "races": 128,
+          "log_loss": 1.3217,
+          "brier": 0.6065,
+          "top_pick": 0.5547,
+          "winner_probability": 0.3791,
+          "podium_brier": 0.0759,
+          "podium_order_log_loss": 5.0378,
+          "position_mae": 3.5095,
+          "spearman": 0.6402,
+          "top3_overlap": 0.6172
+        },
+        "second_model": {
+          "races": 128,
+          "log_loss": 1.3644,
+          "brier": 0.6175,
+          "top_pick": 0.5938,
+          "winner_probability": 0.369,
+          "podium_brier": 0.0781,
+          "podium_order_log_loss": 5.2682,
+          "position_mae": 3.5564,
+          "spearman": 0.6305,
+          "top3_overlap": 0.6068
+        },
+        "without_practice_pace": {
+          "races": 128,
+          "log_loss": 1.3678,
+          "brier": 0.6207,
+          "top_pick": 0.5938,
+          "winner_probability": 0.3666,
+          "podium_brier": 0.0778,
+          "podium_order_log_loss": 5.1486,
+          "position_mae": 3.5634,
+          "spearman": 0.629,
+          "top3_overlap": 0.6094
+        },
+        "model_minus": {
+          "without_discount": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 128,
+              "mean_difference": 0.003,
+              "bootstrap_95_interval": [
+                -0.0045,
+                0.0108
+              ],
+              "races_improved": 58
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 128,
+              "mean_difference": 0.0025,
+              "bootstrap_95_interval": [
+                -0.008,
+                0.0136
+              ],
+              "races_improved": 63
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 128,
+              "mean_difference": 0.0001,
+              "bootstrap_95_interval": [
+                -0.0001,
+                0.0004
+              ],
+              "races_improved": 58
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 128,
+              "mean_difference": 0.0016,
+              "bootstrap_95_interval": [
+                -0.0078,
+                0.0118
+              ],
+              "races_improved": 12
+            }
+          },
+          "second_model": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 128,
+              "mean_difference": -0.0397,
+              "bootstrap_95_interval": [
+                -0.0721,
+                -0.0059
+              ],
+              "races_improved": 78
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 128,
+              "mean_difference": -0.228,
+              "bootstrap_95_interval": [
+                -0.348,
+                -0.1193
+              ],
+              "races_improved": 84
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 128,
+              "mean_difference": -0.002,
+              "bootstrap_95_interval": [
+                -0.0035,
+                -0.0006
+              ],
+              "races_improved": 76
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 128,
+              "mean_difference": -0.0453,
+              "bootstrap_95_interval": [
+                -0.0798,
+                -0.0108
+              ],
+              "races_improved": 61
+            }
+          },
+          "without_practice_pace": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 128,
+              "mean_difference": -0.0431,
+              "bootstrap_95_interval": [
+                -0.075,
+                -0.0104
+              ],
+              "races_improved": 79
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 128,
+              "mean_difference": -0.1083,
+              "bootstrap_95_interval": [
+                -0.167,
+                -0.0542
+              ],
+              "races_improved": 79
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 128,
+              "mean_difference": -0.0017,
+              "bootstrap_95_interval": [
+                -0.0028,
+                -0.0007
+              ],
+              "races_improved": 75
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 128,
+              "mean_difference": -0.0523,
+              "bootstrap_95_interval": [
+                -0.0866,
+                -0.0178
+              ],
+              "races_improved": 62
             }
           }
         }
@@ -960,27 +1426,27 @@
       "rule-change seasons, rounds 1-5": {
         "model": {
           "races": 15,
-          "log_loss": 1.4717,
-          "brier": 0.7767,
+          "log_loss": 1.4189,
+          "brier": 0.7649,
           "top_pick": 0.2667,
-          "winner_probability": 0.2574,
-          "podium_brier": 0.0708,
-          "podium_order_log_loss": 4.8186,
-          "position_mae": 3.952,
-          "spearman": 0.5691,
-          "top3_overlap": 0.6222
+          "winner_probability": 0.2695,
+          "podium_brier": 0.0696,
+          "podium_order_log_loss": 4.7599,
+          "position_mae": 3.9054,
+          "spearman": 0.5768,
+          "top3_overlap": 0.6444
         },
         "without_discount": {
           "races": 15,
-          "log_loss": 1.4882,
-          "brier": 0.777,
+          "log_loss": 1.4346,
+          "brier": 0.7641,
           "top_pick": 0.2667,
-          "winner_probability": 0.2576,
-          "podium_brier": 0.0731,
-          "podium_order_log_loss": 4.9287,
-          "position_mae": 3.9326,
-          "spearman": 0.5703,
-          "top3_overlap": 0.6222
+          "winner_probability": 0.2707,
+          "podium_brier": 0.0716,
+          "podium_order_log_loss": 4.8644,
+          "position_mae": 3.8789,
+          "spearman": 0.5817,
+          "top3_overlap": 0.6667
         },
         "second_model": {
           "races": 15,
@@ -994,45 +1460,57 @@
           "spearman": 0.5703,
           "top3_overlap": 0.6222
         },
+        "without_practice_pace": {
+          "races": 15,
+          "log_loss": 1.4717,
+          "brier": 0.7767,
+          "top_pick": 0.2667,
+          "winner_probability": 0.2574,
+          "podium_brier": 0.0708,
+          "podium_order_log_loss": 4.8186,
+          "position_mae": 3.952,
+          "spearman": 0.5691,
+          "top3_overlap": 0.6222
+        },
         "model_minus": {
           "without_discount": {
             "log_loss": {
               "metric": "log_loss",
               "races": 15,
-              "mean_difference": -0.0164,
+              "mean_difference": -0.0157,
               "bootstrap_95_interval": [
-                -0.0696,
-                0.0444
+                -0.0701,
+                0.0464
               ],
               "races_improved": 10
             },
             "podium_order_log_loss": {
               "metric": "podium_order_log_loss",
               "races": 15,
-              "mean_difference": -0.1101,
+              "mean_difference": -0.1044,
               "bootstrap_95_interval": [
-                -0.1769,
-                -0.036
+                -0.1685,
+                -0.033
               ],
               "races_improved": 12
             },
             "podium_brier": {
               "metric": "podium_brier",
               "races": 15,
-              "mean_difference": -0.0023,
+              "mean_difference": -0.0021,
               "bootstrap_95_interval": [
-                -0.0039,
-                -0.0008
+                -0.0036,
+                -0.0006
               ],
               "races_improved": 11
             },
             "position_mae": {
               "metric": "position_mae",
               "races": 15,
-              "mean_difference": 0.0194,
+              "mean_difference": 0.0264,
               "bootstrap_95_interval": [
-                -0.0479,
-                0.0921
+                -0.0394,
+                0.0868
               ],
               "races_improved": 3
             }
@@ -1041,40 +1519,82 @@
             "log_loss": {
               "metric": "log_loss",
               "races": 15,
-              "mean_difference": -0.0164,
+              "mean_difference": -0.0693,
               "bootstrap_95_interval": [
-                -0.0696,
-                0.0444
+                -0.1532,
+                0.0059
               ],
-              "races_improved": 10
+              "races_improved": 12
             },
             "podium_order_log_loss": {
               "metric": "podium_order_log_loss",
               "races": 15,
-              "mean_difference": -0.3708,
+              "mean_difference": -0.4294,
               "bootstrap_95_interval": [
-                -0.8728,
-                -0.0253
+                -0.9473,
+                -0.0385
               ],
               "races_improved": 10
             },
             "podium_brier": {
               "metric": "podium_brier",
               "races": 15,
-              "mean_difference": -0.0025,
+              "mean_difference": -0.0037,
               "bootstrap_95_interval": [
-                -0.0056,
-                0.0006
+                -0.0084,
+                0.0003
               ],
               "races_improved": 9
             },
             "position_mae": {
               "metric": "position_mae",
               "races": 15,
-              "mean_difference": 0.0194,
+              "mean_difference": -0.0273,
               "bootstrap_95_interval": [
-                -0.0479,
-                0.0921
+                -0.1539,
+                0.0733
+              ],
+              "races_improved": 5
+            }
+          },
+          "without_practice_pace": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 15,
+              "mean_difference": -0.0528,
+              "bootstrap_95_interval": [
+                -0.1153,
+                -0.005
+              ],
+              "races_improved": 6
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 15,
+              "mean_difference": -0.0586,
+              "bootstrap_95_interval": [
+                -0.159,
+                0.0194
+              ],
+              "races_improved": 4
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 15,
+              "mean_difference": -0.0012,
+              "bootstrap_95_interval": [
+                -0.0034,
+                0.0
+              ],
+              "races_improved": 4
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 15,
+              "mean_difference": -0.0467,
+              "bootstrap_95_interval": [
+                -0.1533,
+                0.0267
               ],
               "races_improved": 3
             }
@@ -1445,6 +1965,130 @@
             "position_mae": {
               "metric": "position_mae",
               "races": 228,
+              "mean_difference": 0.0,
+              "bootstrap_95_interval": [
+                0.0,
+                0.0
+              ],
+              "races_improved": 0
+            }
+          }
+        }
+      },
+      "2019-2024": {
+        "model": {
+          "races": 128,
+          "log_loss": 1.2096,
+          "brier": 0.5698,
+          "top_pick": 0.5469,
+          "winner_probability": 0.429,
+          "podium_brier": 0.0667,
+          "podium_order_log_loss": 4.4952,
+          "position_mae": 3.2971,
+          "spearman": 0.6662,
+          "top3_overlap": 0.6615
+        },
+        "without_discount": {
+          "races": 128,
+          "log_loss": 1.2096,
+          "brier": 0.5698,
+          "top_pick": 0.5469,
+          "winner_probability": 0.429,
+          "podium_brier": 0.0667,
+          "podium_order_log_loss": 4.4952,
+          "position_mae": 3.2971,
+          "spearman": 0.6662,
+          "top3_overlap": 0.6615
+        },
+        "second_model": {
+          "races": 128,
+          "log_loss": 1.2096,
+          "brier": 0.5698,
+          "top_pick": 0.5469,
+          "winner_probability": 0.429,
+          "podium_brier": 0.0679,
+          "podium_order_log_loss": 4.7062,
+          "position_mae": 3.2971,
+          "spearman": 0.6662,
+          "top3_overlap": 0.6615
+        },
+        "model_minus": {
+          "without_discount": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 128,
+              "mean_difference": 0.0,
+              "bootstrap_95_interval": [
+                0.0,
+                0.0
+              ],
+              "races_improved": 0
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 128,
+              "mean_difference": 0.0,
+              "bootstrap_95_interval": [
+                0.0,
+                0.0
+              ],
+              "races_improved": 0
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 128,
+              "mean_difference": 0.0,
+              "bootstrap_95_interval": [
+                0.0,
+                0.0
+              ],
+              "races_improved": 0
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 128,
+              "mean_difference": 0.0,
+              "bootstrap_95_interval": [
+                0.0,
+                0.0
+              ],
+              "races_improved": 0
+            }
+          },
+          "second_model": {
+            "log_loss": {
+              "metric": "log_loss",
+              "races": 128,
+              "mean_difference": 0.0,
+              "bootstrap_95_interval": [
+                0.0,
+                0.0
+              ],
+              "races_improved": 0
+            },
+            "podium_order_log_loss": {
+              "metric": "podium_order_log_loss",
+              "races": 128,
+              "mean_difference": -0.211,
+              "bootstrap_95_interval": [
+                -0.3139,
+                -0.1174
+              ],
+              "races_improved": 89
+            },
+            "podium_brier": {
+              "metric": "podium_brier",
+              "races": 128,
+              "mean_difference": -0.0012,
+              "bootstrap_95_interval": [
+                -0.0024,
+                -0.0001
+              ],
+              "races_improved": 72
+            },
+            "position_mae": {
+              "metric": "position_mae",
+              "races": 128,
               "mean_difference": 0.0,
               "bootstrap_95_interval": [
                 0.0,

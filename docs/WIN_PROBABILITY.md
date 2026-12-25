@@ -8,7 +8,7 @@
 
 The first run downloads the data (about 15 MB). Each run saves a new JSON and HTML report under `reports/winner/`. Add `--evaluate` to compare the saved report with the official result.
 
-The podium chances have since moved to [a simulated race](RACE_SIMULATION.md). The winning chances are still the second model's, except that before the weekend and before qualifying it now [trusts last season's pace less after a rule change](RACE_SIMULATION.md#after-a-rule-change). All results on this page are the second model as it was published.
+The podium chances have since moved to [a simulated race](RACE_SIMULATION.md). The winning chances are still the second model's, except that before the weekend and before qualifying it now [trusts last season's pace less after a rule change](RACE_SIMULATION.md#after-a-rule-change), and before qualifying it also uses [practice pace on equal tyres](RACE_SIMULATION.md#practice-pace-on-equal-tyres). All results on this page are the second model as it was published.
 
 This page describes the second model. The first one and its results are in [the first win model](WIN_PROBABILITY_1.md). The code keeps it to compare with.
 

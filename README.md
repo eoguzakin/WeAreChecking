@@ -105,7 +105,7 @@ For a sprint weekend, download that weekend and supply its own entry file. The s
 - [notebooks/](notebooks/): data exploration, saved baseline, chronological modeling.
 - [src/wearechecking/](src/wearechecking/): ingestion, contracts, features, models, session updates and CLI.
 - [docs/WIN_PROBABILITY.md](docs/WIN_PROBABILITY.md): win probabilities, test protocol and results.
-- [docs/RACE_SIMULATION.md](docs/RACE_SIMULATION.md): podium chances from a race with retirements and shared team days.
+- [docs/RACE_SIMULATION.md](docs/RACE_SIMULATION.md): podium chances from a race with retirements and shared team days, the rule-change discount and practice pace.
 - [docs/DATA_CONTRACT.md](docs/DATA_CONTRACT.md): temporal and identity boundaries.
 - [docs/DECISION_NOTE.md](docs/DECISION_NOTE.md): what the initial results justify.
 - [docs/ROADMAP.md](docs/ROADMAP.md): next development milestones.
@@ -120,6 +120,6 @@ For a sprint weekend, download that weekend and supply its own entry file. The s
 
 Notebook execution requires the Bahrain snapshot and 2022–2025 history. CI runs offline regression tests and notebook structure checks. Data, environments, caches and trained model binaries are excluded from Git.
 
-Sources: [OpenF1](https://openf1.org/docs) · [Jolpica](https://github.com/jolpica/jolpica-f1/blob/main/docs/README.md) · [FastF1](https://docs.fastf1.dev/) · [F1DB](https://github.com/f1db/f1db) (CC BY 4.0) · [RaceData by TracingInsights](https://github.com/TracingInsights/RaceData) (CC BY-NC-SA 4.0, no commercial use) · [scikit-learn](https://scikit-learn.org/stable/).
+Sources: [OpenF1](https://openf1.org/docs) · [Jolpica](https://github.com/jolpica/jolpica-f1/blob/main/docs/README.md) · [FastF1](https://docs.fastf1.dev/) · [F1DB](https://github.com/f1db/f1db) (CC BY 4.0) · [RaceData by TracingInsights](https://github.com/TracingInsights/RaceData) (CC BY-NC-SA 4.0, no commercial use) · [TracingInsights-Archive](https://github.com/TracingInsights-Archive) (MIT and Apache 2.0) · [scikit-learn](https://scikit-learn.org/stable/).
 
 This independent project is not affiliated with Formula 1, the FIA or any team. Source data remain subject to their providers' terms.

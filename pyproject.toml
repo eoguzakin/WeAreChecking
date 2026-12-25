@@ -21,7 +21,7 @@ wac = "wearechecking.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-wearechecking = ["web/*"]
+wearechecking = ["web/*", "practice_pace.csv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -85,6 +85,7 @@ def test_benchmark_drops_later_seasons_first(tmp_path, monkeypatch):
     def spy(data, *args, **kwargs):
         seen.extend(data[name].event_id.max() for name in ("events", "grid", "qualifying", "practice", "results",
                                                            "race_pace"))
+        assert data["practice_pace"].empty
         return build_features(data, *args, **kwargs)
     monkeypatch.setattr(backtest, "build_features", spy)
     _, report = backtest.race_benchmark(*save_both(tmp_path / "a", release_tables()), root=tmp_path)

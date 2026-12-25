@@ -10,6 +10,7 @@ import requests
 
 from .contracts import DataContractError, require_columns
 from .f1db import latest_archive, load_archive, open_archive, save_archive
+from .practicelaps import load_practice_pace
 
 DEFAULT_REVISION = "e3dc87c4862e1cfeb2fbfec758233484defd3bc3"  # 7 December 2026, after the last race of 2026.
 KNOWN_SHA256 = {DEFAULT_REVISION: "78d881ccb565527dd3a2171fc67ba7bc85233a625669bfd40c439c2cbfa20e9f"}
@@ -34,9 +35,10 @@ def latest_race_laps(root=None, revision=None):
 
 
 def load_data(archive, laps):
-    """F1DB tables plus the race pace of every past race."""
+    """F1DB tables plus the race pace of every past race and the saved practice pace."""
     data = load_archive(archive)
     data["race_pace"], data["laps_manifest"] = load_race_pace(laps, data)
+    data["practice_pace"] = load_practice_pace()
     return data
 
 

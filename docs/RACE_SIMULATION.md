@@ -1,4 +1,4 @@
-# The current model: a simulated race and a rule-change discount
+# The current model: simulated race, rule-change discount and practice pace
 
 **Under active development.** The [win model](WIN_PROBABILITY.md) gives every driver a score and a chance to win. The podium chances come from a race between those cars, in which two things can happen that the win formula leaves out:
 
@@ -23,12 +23,12 @@ A podium chance is never shown below the winning chance. The two come from diffe
 
 ## Results
 
-Every season is predicted from earlier seasons only, with the settings of the win model. Differences are the current model, with the discount described below, minus the second model, with 95% intervals from resampling races. Negative is better.
+Every season is predicted from earlier seasons only, with the settings of the win model. Differences are the current model, with the discount and the practice pace described below, minus the second model, with 95% intervals from resampling races. Negative is better.
 
 | Log loss of the exact top three | 2014 to 2017, 79 races | 2018 to 2024, 149 races |
 | --- | ---: | ---: |
 | Before the weekend | −0.179 (−0.308 to −0.062) | −0.072 (−0.146 to 0.002) |
-| Before qualifying | −0.198 (−0.393 to −0.052) | −0.112 (−0.200 to −0.029) |
+| Before qualifying | −0.198 (−0.393 to −0.052) | −0.205 (−0.312 to −0.105) |
 | Before the race | −0.280 (−0.476 to −0.103) | −0.209 (−0.304 to −0.119) |
 
 The gain for each driver's podium percentage is small. Before the race, the podium Brier score went from 0.0651 to 0.0637 over all 228 races, a change of −0.0013 (−0.0023 to −0.0004). Before the weekend it is not settled.
@@ -44,9 +44,37 @@ First five races of 2014, 2017 and 2022, 15 races, with the discount minus witho
 | | Winner log loss | Exact top three |
 | --- | ---: | ---: |
 | Before the weekend | −0.082 (−0.145 to −0.017) | −0.169 (−0.272 to −0.053) |
-| Before qualifying | −0.016 (−0.070 to 0.044) | −0.110 (−0.177 to −0.036) |
+| Before qualifying | −0.016 (−0.070 to 0.046) | −0.104 (−0.169 to −0.033) |
 
 **2027 is not on the list.** Its [engine rules](https://www.grandprix.com/news/f1-agrees-gradual-engine-rule-changes-for-2027-and-2028.html) move power from electric to combustion: 420 kW instead of 400 from the engine, and at most 300 kW instead of 350 from the battery. They were ratified in June 2026 as a step [without drastic hardware or chassis changes](https://www.motorsport.com/f1/news/f1-revisits-wet-weather-boost-mode-as-fia-ratifies-rule-changes/10832642/). After two smaller changes, 2019 and 2021, the discount made the winner forecast a little worse in the first five races: +0.022 (−0.004 to 0.047) before the weekend and +0.020 (0.003 to 0.038) before qualifying. That is only 10 races, and which changes count as large is a judgement. To change it, edit `RULE_CHANGES` in `winner.py` before the first race of 2027.
+
+## Practice pace on equal tyres
+
+Before qualifying, the model used to know only each driver's best practice lap. It now also gets two numbers that are corrected for tyre type, session time and, on long runs, tyre age:
+
+- **Long run:** runs of at least five steady laps in second practice, where teams rehearse the race.
+- **One lap:** each driver's fastest laps in every practice session before qualifying.
+
+Both enter as measured minus expected pace. What to expect comes from the other inputs, learned from earlier seasons. Few laps count less, and a missing number counts as zero.
+
+Winner and podium, 128 races of 2019 to 2024, before qualifying:
+
+| | With | Without | Difference (95% interval) |
+| --- | ---: | ---: | ---: |
+| Winner log loss | 1.325 | 1.368 | −0.043 (−0.075 to −0.010) |
+| Exact top three | 5.040 | 5.149 | −0.108 (−0.167 to −0.054) |
+| Places off per driver | 3.51 | 3.56 | −0.052 (−0.087 to −0.018) |
+| **Favourite won** | **71 races** | **76 races** | |
+
+The chances get better, but **the favourite wins less often**. The two versions name the same favourite in 116 of the 128 races. In the other 12, the old favourite won seven and the new one two. That is too few to rule out luck, or to dismiss it. These seasons were also used to find the two numbers, so expect a smaller gain on new races. To drop them, take `PRACTICE_SURPRISES` out of `FEATURES` in `winner.py`.
+
+**This does not reach a live forecast yet.** The stage needs practice results, and F1DB publishes them only after the race. The lap archive also has just four races of 2026. [OpenF1](https://openf1.org/docs) has the same laps during the weekend, but the model does not read them yet. The predictor page has no before-qualifying forecast, so it does not change.
+
+The lap files come from [TracingInsights-Archive](https://github.com/TracingInsights-Archive) (MIT to 2024, Apache 2.0 from 2025) and are too large to ship. `practice_pace.csv` in the package holds the finished numbers. To rebuild a season, with git installed:
+
+```powershell
+& $wacPython -m wearechecking practice-pace --year 2026
+```
 
 ## Tried and left out: learning from six places
 
